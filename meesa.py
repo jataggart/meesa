@@ -160,6 +160,7 @@ FUNCS = {}
 CUR_LINE = [None]
 LOOP_DEPTH = [0]
 MESA_ARGV = [[]]   # program args, set by main() from argv  [2.2]
+NS_STACK = []      # include-namespace stack, nested 'as' prefixes  [2.2]
 
 
 # ---------------------------------------------------------------------------
@@ -854,6 +855,7 @@ CUR_LINE = [None]
 LOOP_DEPTH = [0]
 FUNCS = {}
 GLOBAL_ENV = [{}]
+NS_STACK = []      # include-namespace stack, nested 'as' prefixes  [2.2]
 
 
 def fmt(v):
@@ -1046,14 +1048,15 @@ def eval_expr(node, env):
         lst = eval_expr(node[1], env)
         if not isinstance(lst, list):
             raise MesaError("Mesa line up want a list-ting! Yousa bring "
-                            + kind_of(lst) + "!", node[3])
+                            + kind_of(lst) + "!", node[2])
         try:
             return sorted(lst)
         except TypeError:
             raise MesaError("Mesa no can line up mixed tings! Numbas and "
-                            "string-tings no go together!", node[3])
+                            "string-tings no go together!", node[2])
     if k == "exists":
-        return 1 if (node[1] in env or node[1] in FUNCS) else 0
+        known = node[1] in env or node[1] in GLOBAL_ENV[0]
+        return 1 if (known or node[1] in FUNCS) else 0
     if k == "call":
         args = [eval_expr(a, env) for a in node[2]]
         return call_function(node[1], args, node[3])
@@ -1181,10 +1184,17 @@ def exec_one(s, env):
         except MesaError as e:
             raise MesaError("Inside da included file '" + path + "': "
                             + e.msg, s[-1])
+        outer = "_".join(NS_STACK)
+        if outer:
+            prefix = outer + "_" + prefix if prefix else outer
         if prefix:
             prog = rename_prog(prog, prefix)
-        register_funcs(prog)
-        exec_stmts(prog, env)
+        NS_STACK.append(prefix or "")
+        try:
+            register_funcs(prog)
+            exec_stmts(prog, env)
+        finally:
+            NS_STACK.pop()
     elif k == "write":
         val = fmt(eval_expr(s[1], env))
         try:
@@ -1333,6 +1343,12 @@ def rename_prog(stmts, prefix):
             return ("var", pn(x[1]), x[2])
         if k == "call":
             return ("call", pn(x[1]), walk(x[2]), x[3])
+        if k == "callstmt":
+            return ("callstmt", pn(x[1]), walk(x[2]), x[3])
+        if k == "argv":
+            return ("argv", pn(x[1]), x[2])
+        if k == "exists":
+            return ("exists", pn(x[1]), x[2])
         if k == "for":
             return ("for", pn(x[1]), walk(x[2]), walk(x[3]),
                     walk(x[4]) if x[4] is not None else None,
@@ -1346,16 +1362,23 @@ def rename_prog(stmts, prefix):
 
 def mesa_lit(v):
     """Serialize a value back into reloadable MEESA source (used by
-    'Mesa remember').  Strings wiv quote marks inside lose dose marks -
-    exsceezme."""
+    'Mesa remember').  Strings keep dose quote marks (escaped wiv a
+    backslash!), and numbas wiv scientific notation ride through
+    'Mesa mek numba' so da session reloads exactly."""
     if isinstance(v, bool):
         return "1" if v else "0"
     if isinstance(v, list):
         return ("Mesa mek a list of " + str(len(v)) + " "
                 + " ".join(mesa_lit(x) for x in v))
     if is_num(v):
-        return fmt(v)
-    return '"' + str(v).replace('"', "") + '"'
+        r = repr(v)
+        if isinstance(v, float) and ("e" in r or "inf" in r or "nan" in r):
+            # da plain tokenizer no read scientific notation - hand da
+            # whole string to 'Mesa mek numba' instead
+            return 'Mesa mek numba "' + r + '"'
+        return r
+    esc = str(v).replace('\\', '\\\\').replace('"', '\\"')
+    return '"' + esc + '"'
 
 
 # ---------------------------------------------------------------------------
@@ -1438,16 +1461,30 @@ def repl_input(hist):
         try:
             import readline
             readline.set_auto_history(False)
+            for h in hist:
+                if h.strip():
+                    readline.add_history(h)
         except ImportError:
-            pass
-        return input("Mesa tink: ")
+            readline = None
+        if readline is None:
+            return input("Mesa tink: ")
+        line = input("Mesa tink: ")
+        if line.strip():
+            readline.add_history(line)
+        return line
     # Windows console: raw-mode arrow navigation through da history
     idx = len(hist)
     buf = ""
     prompt = "Mesa tink: "
+    shown = 0          # length of da line we last drew, for redrawing
     while True:
-        sys.stdout.write(prompt + buf)
+        shown_line = prompt + buf
+        sys.stdout.write("\r" + shown_line)
+        if shown > len(shown_line):
+            # scrub da stale tail of a longer previous line
+            sys.stdout.write(" " * (shown - len(shown_line)) + "\b")
         sys.stdout.flush()
+        shown = len(shown_line)
         ch = msvcrt.getwch()
         if ch in ("\x00", "\xe0"):
             code = msvcrt.getwch()
@@ -1464,6 +1501,10 @@ def repl_input(hist):
             return buf
         if ch == "\x03":
             raise KeyboardInterrupt
+        if ch == "\x1a":
+            # Ctrl-Z on Windows means EOF, same as Ctrl-D
+            sys.stdout.write("\n")
+            raise EOFError
         if ch in ("\x08", "\x7f"):
             buf = buf[:-1]
         elif ch >= " ":
@@ -1600,7 +1641,12 @@ PHONETIC_WORDS = {
 def phonetic_source(source):
     """--phonetic [2.2]: da Gungan phoneticizer.  Not a compiler -
     just da sound of da language, written down."""
-    tokens = merge_phrases(tokenize(source))
+    # comment lines can hold string-tings dat confuse da tokenizer -
+    # blank dem out but keep da line positions for da output
+    clean = "\n".join(
+        "" if ln.strip().lower().startswith("da podrace") else ln
+        for ln in source.splitlines())
+    tokens = merge_phrases(tokenize(clean))
     nlines = source.count("\n")
     if not source.endswith("\n"):
         nlines += 1
@@ -1651,7 +1697,7 @@ def main():
     phon_mode = False
     repl_mode = False
     positional = []
-    for a in argv:
+    for i, a in enumerate(argv):
         al = a.lower()
         if al in ("-h", "--help"):
             print(USAGE.replace("__VER__", __version__))
@@ -1680,7 +1726,11 @@ def main():
         if al.startswith("-"):
             print("Mesa no understand dat flag '" + a + "'! Exsceezme!")
             return 2
-        positional.append(a)
+        # da first filename ends interpreter options - everything from
+        # here on belongs to da program (its own args, negative numbas,
+        # flags dat meesa no should eat, ...)
+        positional.extend(argv[i:])
+        break
     if fmt_mode:
         if len(positional) != 1:
             print("Mesa want ONE program file to format! Exsceezme!")
