@@ -109,7 +109,7 @@ UNARY_KINDS = {"ABS", "LEN"}
 TERM_KINDS = (BINARY_KINDS | UNARY_KINDS |
               {"JOIN", "PICK", "GRAB", "CALL", "LISTLIT", "NUMBA",
                "CUTOUT", "WHATKIND", "POP", "POPAT", "FIND", "SORT",
-               "EXISTS"})
+               "EXISTS", "SPLITSTR"})
 
 # ---------------------------------------------------------------------------
 # DA GUNGAN NAMES - da only words yousa may use as names

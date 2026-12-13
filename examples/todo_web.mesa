@@ -1,5 +1,5 @@
 da podrace --- todo_web.mesa: compile da todo checklist into a web app [2.3] ---
-da podrace Reads todo.txt (or seeds demo tings) an writes todo_web.html - a
+da podrace Reads todo.txt (or seeds demo tings) and writes todo_web.html - a
 da podrace self-contained, zero-dependency checklist. Open it in any browser!
 da podrace Round trip: da web app can Export to Gungan - dat is a todo.txt
 da podrace file mesa itself can read back. Sa-woom!
@@ -113,9 +113,10 @@ Mesa mek a fella fella_script
     Mesa push "  for (var i = 0; i < state.length; i++) {\n" in wesa
     Mesa push "    var li = document.createElement('li');\n" in wesa
     Mesa push "    li.className = state[i][1] === 1 ? 'ting done' : 'ting';\n" in wesa
-    Mesa push "    var idx = i;\n" in wesa
+    Mesa push "    let idx = i;\n" in wesa
     Mesa push "    var cb = document.createElement('input');\n" in wesa
     Mesa push "    cb.type = 'checkbox';\n" in wesa
+    Mesa push "    cb.setAttribute('aria-label', state[i][0]);\n" in wesa
     Mesa push "    cb.checked = state[i][1] === 1;\n" in wesa
     Mesa push "    cb.addEventListener('change', makeToggle(idx, cb));\n" in wesa
     Mesa push "    var span = document.createElement('span');\n" in wesa
