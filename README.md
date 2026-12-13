@@ -15,7 +15,10 @@ string slicing, type queries, a REPL dat echoes bare expressions,
 `--format`, and real exit codes.  **MEESA 2.2** rounds out da QoL
 audit: program args, for-each loops, protect blocks, list powers,
 namespaced includes, `Mesa know`, REPL history, `--lint`, `--phonetic`,
-and editor syntax highlighting.
+and editor syntax highlighting.  **MEESA 2.3** brings da text-generation
+ingredients: string escapes (`\n`, `\t`, `\r`), whole-file reads
+(`Mesa hear X from "file"`), and string splitting (`Mesa break apart`) -
+which is how da todo-checklist apps in `examples/` got built.
 
 ```
 Da podrace, where da podrace... comments look like dis
@@ -106,6 +109,7 @@ Tier legend:
 | `Mesa write X to "file"` | write X to a file (2.0) | [P] |
 | `Mesa write X to "file" again` | append instead of overwrite (2.2) | [P] |
 | `Mesa hear da tings in Y` | Y = program args, a list (2.2) | [P] |
+| `Mesa hear Y from "file"` | Y = da whole file, as one string (2.3) | [P] |
 | `Mesa hear if ... Mesa or else ... Mesa finish` | protect block - on runtime error, run recovery (2.2) | [P] |
 | `Mesa know Y` | 1 if Y is defined (variable or fella), else 0 (2.2) | [P] |
 | `Mesa remember all in "file"` | dump every variable as reloadable source (2.2) | [P] |
@@ -133,6 +137,7 @@ operator-precedence rules entirely - nest verb-phrases to nest operations.
 | `Mesa what kind of X` | "numba" / "string-ting" / "list-ting" (2.1) | [P] |
 | `Mesa join A B C ...` | join tings as one string (variadic!) | [P] |
 | `Mesa mek numba X` | string -> numba (2.0) | [P] |
+| `Mesa break apart S by SEP` | split S into a list of parts (2.3) | [P] |
 | `Mesa pick numba A to B` | random int A..B (2.0) | [Q]+[P] |
 
 ### Comparisons
@@ -424,6 +429,35 @@ pops at an index, `Mesa find X in L` gives da first index of X (or -1),
 `Mesa line up L` gives a sorted copy.  And `Mesa know Y` asks if Y is
 defined (1) or not (0) - works for fella-definitions too.
 
+### 2.3 tings: escapes, file reads, string splitting (2.3)
+
+String-tings know da escape tings: `\n` (newline), `\t` (tab), `\r`
+(carriage return), `\"` and `\\` - same rules as da web-tings yousa know:
+
+```
+Mesa say "line one\nline two"
+```
+
+`Mesa hear Y from "file"` reads a whole file into Y as one string (no
+quotes needed inside - it's da file, boss!):
+
+```
+Mesa hear Dings from "todo.txt"
+```
+
+`Mesa break apart S by SEP` splits a string-ting into a list - pairs wiv
+file reads for line-by-line tings:
+
+```
+Mesa keep Mesa break apart Dings by "\n" in otoh
+Mesa zoom zoom dings in otoh
+    Mesa say dings
+Mesa finish
+```
+
+Together, dese three tings make MEESA able to compile tings - which is
+exactly what da todo-checklist apps in `examples/` do (next section).
+
 ### Da Gungan Way - design notes
 
 - **One statement per line.** Indentation is cosmetic; blocks are closed by
@@ -530,7 +564,9 @@ AST dump.
 | `examples/talk.mesa` | converse wiv da Gungans (uses input) |
 | `examples/turing_machine.mesa` | a real Turing machine, runnin' in MEESA |
 | `examples/counter_machine.mesa` | Minsky counter machine + unbounded search |
-| `examples/features_tour.mesa` | da whole feature tour (2.0 + 2.1) |
+| `examples/features_tour.mesa` | da whole feature tour (2.0 → 2.3) |
+| `examples/todo.mesa` | interactive todo checklist - pure MESA, saves to todo.txt |
+| `examples/todo_web.mesa` | compiles da checklist into a standalone web app (todo_web.html) |
 
 Run any of dem wiv:
 
@@ -637,7 +673,9 @@ blocks (`Mesa hear if` / `Mesa or else`), list powers (`Mesa take last
 from` / `Mesa take at` / `Mesa find` / `Mesa line up`), string indexing,
 namespaced includes (`as PREFIX`), `Mesa know`, append writes,
 `Mesa remember all in`, REPL history, `--lint`, `--phonetic`, and editor
-highlighting.  Still on da wish list:
+highlighting.  2.3 shipped: string escapes (`\n` `\t` `\r` `\"` `\\`),
+whole-file reads (`Mesa hear Y from "file"`), and string splitting
+(`Mesa break apart S by SEP`).  Still on da wish list:
 
 - A `lib/` standard library of reusable Gungan utterances
 - Unused-variable detection beyond --lint

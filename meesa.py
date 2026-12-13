@@ -8,7 +8,9 @@ Binks quote or an in-voice pseudo-quote.  2.0 adds functions, lists,
 booleans, and a basket of developer QoL.  2.1 adds string slicing,
 type queries, a smarter REPL, --format, and real exit codes.  2.2
 adds program args, for-each loops, protect blocks, list powers,
-namespaced includes, and REPL history.  Da full spec lives in README.md.
+namespaced includes, and REPL history.  2.3 adds da text-generation
+ingredients: string escapes, file reads, and string splitting.  Da full
+spec lives in README.md.
 
 Usage:
     python meesa.py da_program.mesa     run a program
@@ -29,7 +31,7 @@ import random
 import traceback
 from collections import defaultdict
 
-__version__ = "2.2.0"
+__version__ = "2.3.0"
 
 # ---------------------------------------------------------------------------
 # DA SACRED UTTERANCES - da keyword corpus
@@ -87,6 +89,7 @@ KEYWORDS = {
     "mesa line up":             "SORT",     # sorted copy    [2.2]
     "mesa know":                "EXISTS",   # is X defined?  [2.2]
     "mesa remember all in":     "REMEMBER", # dump env to file [2.2]
+    "mesa break apart":         "SPLITSTR", # string -> list    [2.3]
     # --- comparisons (infix) ----------------------------------------------
     "de same as":               "EQ",       # ==
     "no de same as":            "NEQ",      # !=
@@ -182,8 +185,9 @@ def tokenize(source):
             j = i + 1
             buf = []
             while j < n and source[j] != '"':
-                if source[j] == "\\" and j + 1 < n and source[j + 1] in '"\\':
-                    buf.append(source[j + 1])
+                if source[j] == "\\" and j + 1 < n and source[j + 1] in 'ntr"\\':
+                    esc = source[j + 1]
+                    buf.append({"n": "\n", "t": "\t", "r": "\r"}.get(esc, esc))
                     j += 2
                 else:
                     buf.append(source[j])
@@ -407,6 +411,14 @@ class Parser:
 
         if kw == "HEAR":
             name = self.expect_nameable()
+            t2 = self.peek()
+            if (t2 is not None and t2[0] == "WORD"
+                    and t2[1].lower() == "from"
+                    and self.peek(1) is not None
+                    and self.peek(1)[0] == "STR"):
+                self.adv()
+                path = self.expect_str()
+                return ("readfile", name, path, line)
             return ("hear", name, line)
 
         if kw == "ARGV":
@@ -692,6 +704,12 @@ class Parser:
                     nxt = self.parse_term()
                     node = ("bin", "JOIN", node, nxt, line)
                 return node
+            if k == "SPLITSTR":
+                self.adv()
+                s = self.parse_term()
+                self.expect_word("by")
+                sep = self.parse_term()
+                return ("splitstr", s, sep, line)
             if k in BINARY_KINDS:
                 op = k
                 self.adv()
@@ -1001,6 +1019,19 @@ def eval_expr(node, env):
         except IndexError:
             raise MesaError("Mesa take no find dat tings! Da list too "
                             "short!", node[3])
+    if k == "splitstr":
+        s = eval_expr(node[1], env)
+        sep = eval_expr(node[2], env)
+        if not isinstance(s, str):
+            raise MesaError("Mesa break apart only works on string-tings!",
+                            node[-1])
+        if not isinstance(sep, str):
+            raise MesaError("Mesa break apart by onya string-ting separator!",
+                            node[-1])
+        if sep == "":
+            raise MesaError("Mesa no can break apart wiv empty separator!",
+                            node[-1])
+        return s.split(sep)
     if k == "find":
         x = eval_expr(node[1], env)
         lst = eval_expr(node[2], env)
@@ -1117,6 +1148,14 @@ def exec_one(s, env):
             err = MesaError("Mesa no sure dat! Yousa mek it false!", s[-1])
             err.is_assert = True
             raise err
+    elif k == "readfile":
+        path = s[2]
+        try:
+            with open(path, encoding="utf-8") as f:
+                env[s[1]] = f.read()
+        except OSError:
+            raise MesaError("Mesa no find dat file '" + path
+                            + "'! Exsceezme!", s[-1])
     elif k == "remember":
         # save da world-session [2.2]: dump every variable as reloadable
         # 'Mesa keep' source, so --repl can pick it up later

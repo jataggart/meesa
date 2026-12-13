@@ -1,0 +1,12 @@
+da podrace --- 22: Mesa hear X from "file" - read da files [2.3] ---
+Mesa hear Dings from "tests/01_hello.expected"
+Mesa say Mesa how many tings Dings
+Mesa keep Mesa break apart Dings by "\n" in Gunga
+Mesa say Mesa how many tings Gunga
+Mesa say Mesa grab 0 from Gunga
+Mesa say Mesa grab 1 from Gunga
+Mesa hear if
+    Mesa hear Watto from "tests/99_does_not_exist.mesa"
+Mesa or else
+    Mesa say "Exsceezme! Mesa no find dat file!"
+Mesa finish

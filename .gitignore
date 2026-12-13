@@ -5,3 +5,5 @@ examples.7z
 tests/out_*.txt
 tour_output.txt
 .mesa_history
+todo.txt
+todo_web.html

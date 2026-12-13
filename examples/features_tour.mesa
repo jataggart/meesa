@@ -119,4 +119,17 @@ Mesa say Mesa line up gunga
 Mesa say Mesa take last from gunga
 Mesa say Mesa find 9 in gunga
 
+da podrace --- 2.3 tings: escapes, file reads, string splitting ---
+Mesa say "line one\nline two"
+Mesa say "tab\there"
+Mesa keep "a,b,,c" in wesa
+Mesa keep Mesa break apart wesa by "," in binks
+Mesa say binks
+Mesa say Mesa how many tings binks
+Mesa hear Dings from "examples/hello_world.mesa"
+Mesa say Mesa how many tings Dings
+Mesa keep Mesa break apart Dings by "\n" in otoh
+Mesa say Mesa how many tings otoh
+Mesa say Mesa grab 0 from otoh
+
 da podrace END TOUR
