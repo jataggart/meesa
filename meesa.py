@@ -183,8 +183,9 @@ def tokenize(source):
             j = i + 1
             buf = []
             while j < n and source[j] != '"':
-                if source[j] == "\\" and j + 1 < n and source[j + 1] in '"\\':
-                    buf.append(source[j + 1])
+                if source[j] == "\\" and j + 1 < n and source[j + 1] in 'ntr"\\':
+                    esc = source[j + 1]
+                    buf.append({"n": "\n", "t": "\t", "r": "\r"}.get(esc, esc))
                     j += 2
                 else:
                     buf.append(source[j])
@@ -928,17 +929,22 @@ def call_function(name, args, line):
     if name not in FUNCS:
         raise MesaError("Mesa no know dat fella '" + name
                         + "'! Mesa no find am inda memory!", line)
-    params, body = FUNCS[name]
+    params, body, ns = FUNCS[name]
     if len(args) != len(params):
         raise MesaError("Mesa call '" + name + "' want " + str(len(params))
                        + " tings but mesa get " + str(len(args))
                        + "! Exsceezme!", line)
     local = dict(zip(params, args))
     CUR_LINE[0] = line
+    if ns:
+        NS_STACK.append(ns)
     try:
         exec_stmts(body, local)
     except MesaReturn as r:
         return r.value
+    finally:
+        if ns:
+            NS_STACK.pop()
     return 0
 
 
@@ -1145,7 +1151,7 @@ def exec_one(s, env):
         except MesaError as e:
             raise MesaError("Inside da included file '" + path + "': "
                             + e.msg, s[-1])
-        outer = "_".join(NS_STACK)
+        outer = NS_STACK[-1] if NS_STACK else ""
         if outer:
             prefix = outer + "_" + prefix if prefix else outer
         if prefix:
@@ -1271,14 +1277,17 @@ def exec_one(s, env):
 
 
 def register_funcs(prog):
-    """Mesa mek all 'Mesa mek a fella' definitions known before running."""
+    """Mesa mek all 'Mesa mek a fella' definitions known before running.
+    Da fella carries da namespace it was defined inda, so includes
+    inside its body compose wiv dat namespace even on later calls."""
+    ns = NS_STACK[-1] if NS_STACK else ""
     for s in prog:
         if s[0] == "funcdef":
             name = s[1]
             if name in FUNCS:
                 raise MesaError("Mesa mek two '" + name
                                 + "' fellas! One fella per name!", s[-1])
-            FUNCS[name] = (s[2], s[3])
+            FUNCS[name] = (s[2], s[3], ns)
 
 
 def rename_prog(stmts, prefix):
@@ -1338,7 +1347,11 @@ def mesa_lit(v):
             # whole string to 'Mesa mek numba' instead
             return 'Mesa mek numba "' + r + '"'
         return r
-    esc = str(v).replace('\\', '\\\\').replace('"', '\\"')
+    esc = (str(v).replace('\\', '\\\\')
+                   .replace('"', '\\"')
+                   .replace(chr(13), '\\r')
+                   .replace(chr(10), '\\n')
+                   .replace(chr(9), '\\t'))
     return '"' + esc + '"'
 
 
@@ -1422,7 +1435,8 @@ def repl_input(hist):
         try:
             import readline
             readline.set_auto_history(False)
-            for h in hist:
+            readline.clear_history()
+            for h in hist[-HIST_MAX:]:
                 if h.strip():
                     readline.add_history(h)
         except ImportError:
@@ -1736,7 +1750,12 @@ def main():
         except OSError:
             print("Mesa no find dat file! Exsceezme!")
             return 2
-        sys.stdout.write(phonetic_source(source))
+        try:
+            phon = phonetic_source(source)
+        except MesaError as e:
+            show_error(e, source)
+            return 3
+        sys.stdout.write(phon)
         return 0
 
     if repl_mode:
