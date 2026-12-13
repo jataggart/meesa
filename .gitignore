@@ -3,3 +3,4 @@ __pycache__/
 unsloth-tmp/
 examples.7z
 tests/out_*.txt
+tour_output.txt
