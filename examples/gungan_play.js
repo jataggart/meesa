@@ -62,7 +62,7 @@ function tokenize(src) {
     if (c === '"') {
       var buf = "", j = i + 1;
       while (j < n && src[j] !== '"') {
-        if (src[j] === "\\" && j + 1 < n && "ntr\\".indexOf(src[j+1]) >= 0) {
+        if (src[j] === "\\" && j + 1 < n && "ntr\\\"'".indexOf(src[j+1]) >= 0) {
           var esc = src[j+1];
           buf += esc === "n" ? "\n" : esc === "t" ? "\t" : esc === "r" ? "\r" : esc;
           j += 2;
@@ -117,6 +117,13 @@ function mergePhrases(raw) {
         }
         if (ok) { matched = cands[ci][1]; break; }
       }
+    }
+    if (matched === "da podrace") {
+      // comment phrase - swallow it and da rest of da line, jus' like
+      // da sacred lexer does (comments ride to da end of da line)
+      i += matched.split(" ").length;
+      while (i < raw.length && raw[i][2] <= t[2]) i++;   // t[2] = line
+      continue;
     }
     if (matched) { out.push(["PHRASE", KEYWORDS[matched], matched, t[2]]); i += matched.split(" ").length; }
     else { out.push(t); i++; }
@@ -617,7 +624,9 @@ function evalExpr(node, env) {
   }
   if (k === "listlit") return node[1].map(function (e) { return evalExpr(e, env); });
   if (k === "stash") {
-    var stash = {};
+    // null prototype so dat '__proto__' stays a plain data key,
+    // jus' like da Python runtime's stash-tings
+    var stash = Object.create(null);
     for (var si = 0; si < node[1].length; si += 2) {
       var skey = evalExpr(node[1][si], env);
       stash[String(skey)] = evalExpr(node[1][si + 1], env);
@@ -739,9 +748,17 @@ function execOne(s, env) {
   if (k === "for") {
     var from = evalExpr(s[2], env), to = evalExpr(s[3], env);
     var step = s[4] ? evalExpr(s[4], env) : 1;
-    if (step === 0) merr("Mesa zoom zoom by zero? Yousa stop!", s[s.length - 1]);
-    if (step > 0) { for (var i = from; i <= to; i += step) { env[s[1]] = i; runBody(s[5], env); } }
-    else { for (var j = from; j >= to; j += step) { env[s[1]] = j; runBody(s[5], env); } }
+    var fl = s[s.length - 1];
+    if (!isNum(from) || !isNum(to) || !isNum(step)) {
+      merr("Mesa zoom zoom need numba for 'from' and 'to'! Yousa bring " + kindOf(from) + "!", fl);
+    }
+    if (!isFinite(from) || !isFinite(to) || !isFinite(step)) {
+      merr("Mesa zoom zoom no ride to infinity! Exsceezme!", fl);
+    }
+    if (step === 0) merr("Mesa zoom zoom by zero? Yousa stop!", fl);
+    // tick every iteration - even when da body is empty, boss!
+    if (step > 0) { for (var i = from; i <= to; i += step) { tick(fl); env[s[1]] = i; runBody(s[5], env); } }
+    else { for (var j = from; j >= to; j += step) { tick(fl); env[s[1]] = j; runBody(s[5], env); } }
     return;
   }
   if (k === "foreach") {
