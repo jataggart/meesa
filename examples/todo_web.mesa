@@ -125,6 +125,7 @@ Mesa mek a fella fella_script
     Mesa push "    var btn = document.createElement('button');\n" in wesa
     Mesa push "    btn.className = 'del';\n" in wesa
     Mesa push "    btn.textContent = 'x';\n" in wesa
+    Mesa push "    btn.setAttribute('aria-label', 'Delete ting: ' + state[i][0]);\n" in wesa
     Mesa push "    btn.addEventListener('click', function () {\n" in wesa
     Mesa push "      state.splice(idx, 1);\n" in wesa
     Mesa push "      save();\n" in wesa
@@ -250,7 +251,7 @@ Mesa push "<body>\n" in wesa
 Mesa push "<h1>MEESA Todo</h1>\n" in wesa
 Mesa push "<p class='sub'>da Gungan checklist - compiled from todo.txt by pure Mesa</p>\n" in wesa
 Mesa push "<div class='row'>\n" in wesa
-Mesa push "<input id='newting' type='text' placeholder='Add a ting, boss...'>\n" in wesa
+Mesa push "<input id='newting' type='text' aria-label='Add a ting, boss' placeholder='Add a ting, boss...'>\n" in wesa
 Mesa push "<button id='addbtn'>Add Ting</button>\n" in wesa
 Mesa push "</div>\n" in wesa
 Mesa push "<ul id='list'>\n" in wesa

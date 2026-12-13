@@ -1347,6 +1347,8 @@ def rename_prog(stmts, prefix):
             return ("keep", walk(x[1]), pn(x[2]), x[3])
         if k == "hear":
             return ("hear", pn(x[1]), x[2])
+        if k == "readfile":
+            return ("readfile", pn(x[1]), x[2], x[3])
         if k == "var":
             return ("var", pn(x[1]), x[2])
         if k == "call":
