@@ -44,8 +44,13 @@ def main():
             continue    # helper lib, not a standalone test
         name = os.path.basename(case)
         want = norm(open(exp_path, encoding="utf-8").read())
+        args = ()
+        args_path = base + ".args"
+        if os.path.exists(args_path):
+            with open(args_path, encoding="utf-8") as f:
+                args = f.read().split()
         try:
-            r = run_one(case)
+            r = run_one(case, args)
         except subprocess.TimeoutExpired:
             fails += 1
             print("FAIL  " + name + "  (timed out!)")

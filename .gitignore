@@ -4,3 +4,4 @@ unsloth-tmp/
 examples.7z
 tests/out_*.txt
 tour_output.txt
+.mesa_history

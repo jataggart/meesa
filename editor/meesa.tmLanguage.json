@@ -1,0 +1,37 @@
+{
+  "name": "MEESA",
+  "scopeName": "source.mesa",
+  "fileTypes": [
+    "mesa"
+  ],
+  "patterns": [
+    {
+      "match": "(?i)^\\s*da podrace.*$",
+      "name": "comment.line.podrace.mesa"
+    },
+    {
+      "match": "\"[^\"]*\"",
+      "name": "string.quoted.double.mesa"
+    },
+    {
+      "match": "(?i)\b\\d+\b",
+      "name": "constant.numeric.mesa"
+    },
+    {
+      "match": "(?i)\b(mesa (say|keep|hear( (da tings|from|if))?|mek (a fella|dis|a list of|big|lots|numba)|stop|go on|sure dat|tink|or else|else tink|finish|add|take (away|last from|at)|find|line up|know|remember all in|write|put|push|call|grab|cut out|what kind of|how many tings|pick numba|split( clean)?|leftover|join|make right|zoom zoom|and den|no))\b",
+      "name": "keyword.control.mesa"
+    },
+    {
+      "match": "(?i)\b(de same as|no de same as|more den|less den|more den or de same as|less den or de same as)\b",
+      "name": "keyword.operator.comparison.mesa"
+    },
+    {
+      "match": "(?i)\b(from|to|by|in|of|at|wiv|as|again)\b",
+      "name": "keyword.other.mesa"
+    },
+    {
+      "match": "(?i)\b(yousa|wesa|zoom|binks|gungan|gunga|otoh|dooting|jarjar|jar|fella|dings|tings|watto|masa|boss|king|queen|padme|naboo|acklay|ackla|hobbie|runa|kitwista|sala)\b",
+      "name": "variable.language.mesa"
+    }
+  ]
+}

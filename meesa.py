@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """
-MEESA 2.1 - da Gungan Programming Language
+MEESA 2.2 - da Gungan Programming Language
 ==========================================
 
 A meme programming language where every syntax token is a Jar Jar
 Binks quote or an in-voice pseudo-quote.  2.0 adds functions, lists,
 booleans, and a basket of developer QoL.  2.1 adds string slicing,
-type queries, a smarter REPL (expression echo + file preloading),
---format, and real exit codes.  Da full spec lives in README.md.
+type queries, a smarter REPL, --format, and real exit codes.  2.2
+adds program args, for-each loops, protect blocks, list powers,
+namespaced includes, and REPL history.  Da full spec lives in README.md.
 
 Usage:
     python meesa.py da_program.mesa     run a program
@@ -16,6 +17,8 @@ Usage:
     python meesa.py --check FILE        parse-check only (lint)
     python meesa.py --trace FILE        run wiv full error dump
     python meesa.py --format FILE       pretty-print a program (stdout)
+    python meesa.py --lint FILE         warn about smelly tings
+    python meesa.py --phonetic FILE     Gungan phoneticizer (joke)
     python meesa.py --version
 
 Syntax is 100% Jar Jar: no symbols, only sacred utterances.
@@ -26,7 +29,7 @@ import random
 import traceback
 from collections import defaultdict
 
-__version__ = "2.1.0"
+__version__ = "2.2.0"
 
 # ---------------------------------------------------------------------------
 # DA SACRED UTTERANCES - da keyword corpus
@@ -48,6 +51,8 @@ KEYWORDS = {
     "mesa go on":               "CONTINUE", # continue loop     [2.0]
     "mesa sure dat":            "ASSERT",   # assert truthy     [2.0]
     "mesa hear from":           "INCLUDE",  # run another file  [2.0]
+    "mesa hear da tings":       "ARGV",     # program args list [2.2]
+    "mesa hear if":             "TRY",      # protect block     [2.2]
     "mesa write":               "WRITE",    # write to file     [2.0]
     "mesa put":                 "PUT",      # list[index] = v   [2.0]
     "mesa push":                "PUSH",     # list.append(v)    [2.0]
@@ -76,6 +81,12 @@ KEYWORDS = {
     "mesa mek a list of":       "LISTLIT",  # list literal  [2.0]
     "mesa mek numba":           "NUMBA",    # str->numba  [2.0]
     "mesa call":                "CALL",     # function call  [2.0]
+    "mesa take last from":      "POP",      # pop end of list [2.2]
+    "mesa take at":             "POPAT",    # pop at index   [2.2]
+    "mesa find":                "FIND",     # index of X in list [2.2]
+    "mesa line up":             "SORT",     # sorted copy    [2.2]
+    "mesa know":                "EXISTS",   # is X defined?  [2.2]
+    "mesa remember all in":     "REMEMBER", # dump env to file [2.2]
     # --- comparisons (infix) ----------------------------------------------
     "de same as":               "EQ",       # ==
     "no de same as":            "NEQ",      # !=
@@ -94,7 +105,8 @@ BINARY_KINDS = {"ADD", "SUB", "MUL", "DIV", "FLOORDIV", "MOD", "POW"}
 UNARY_KINDS = {"ABS", "LEN"}
 TERM_KINDS = (BINARY_KINDS | UNARY_KINDS |
               {"JOIN", "PICK", "GRAB", "CALL", "LISTLIT", "NUMBA",
-               "CUTOUT", "WHATKIND"})
+               "CUTOUT", "WHATKIND", "POP", "POPAT", "FIND", "SORT",
+               "EXISTS"})
 
 # ---------------------------------------------------------------------------
 # DA GUNGAN NAMES - da only words yousa may use as names
@@ -104,6 +116,9 @@ NAMEABLE = {
     "yousa", "wesa", "zoom", "binks", "gungan", "gunga", "otoh",
     "dooting", "jar", "jarjar", "fella", "dings", "tings", "watto",
     "masa", "boss", "king", "queen", "padme", "naboo",
+    # [2.2] more Gungan names - acklay/ackla/hobbie from da films, da
+    # rest reasonable in-voice filler per da design brief
+    "acklay", "ackla", "hobbie", "runa", "kitwista", "sala",
 }
 
 WORD_CHARS = set("abcdefghijklmnopqrstuvwxyz"
@@ -141,6 +156,7 @@ GLOBAL_ENV = [{}]
 FUNCS = {}
 CUR_LINE = [None]
 LOOP_DEPTH = [0]
+MESA_ARGV = [[]]   # program args, set by main() from argv  [2.2]
 
 
 # ---------------------------------------------------------------------------
@@ -282,7 +298,7 @@ class Parser:
     def expect_word(self, w):
         t = self.peek()
         if t is None or t[0] != "WORD" or t[1].lower() != w:
-            got = ("'" + t[1] + "'") if t else "nothing"
+            got = ("'" + str(t[1]) + "'") if t else "nothing"
             self.error("Mesa expect '" + w + "' but mesa get " + got
                        + "! Exsceezme!", t)
         return self.adv()
@@ -291,7 +307,10 @@ class Parser:
         t = self.peek()
         if t is None or t[0] != "WORD":
             self.error("Mesa expect a Gungan name here!", t)
-        if t[1].lower() not in NAMEABLE:
+        low = t[1].lower()
+        head = low.split("_", 1)[0]
+        if (low not in NAMEABLE
+                and ("_" not in low or head not in NAMEABLE)):
             self.error(
                 "Mesa no know da name '" + t[1]
                 + "'! In MEESA, names must be Gungan names - see da Gungan names list!",
@@ -390,9 +409,24 @@ class Parser:
             name = self.expect_nameable()
             return ("hear", name, line)
 
+        if kw == "ARGV":
+            self.expect_word("in")
+            name = self.expect_nameable()
+            return ("argv", name, line)
+
+        if kw == "REMEMBER":
+            path = self.expect_str()
+            return ("remember", path, line)
+
         if kw == "INCLUDE":
             path = self.expect_str()
-            return ("include", path, line)
+            prefix = None
+            t2 = self.peek()
+            if (t2 is not None and t2[0] == "WORD"
+                    and t2[1].lower() == "as"):
+                self.adv()
+                prefix = self.expect_nameable()
+            return ("include", path, prefix, line)
 
         if kw == "RETURN":
             e = self.parse_expr()
@@ -408,11 +442,30 @@ class Parser:
             e = self.parse_expr()
             return ("assert", e, line)
 
+        if kw == "TRY":
+            body, ended, tok = self.parse_branch_block()
+            ore = None
+            if ended == "else":
+                ore = self.collect_elseif_body()
+                t2 = self.peek()
+                if (t2 is None or t2[0] != "PHRASE"
+                        or t2[1] != "FINISH"):
+                    self.error("Mesa no find da 'Mesa finish'! "
+                               "Da block never end!")
+                self.adv()
+            return ("try", body, ore, line)
+
         if kw == "WRITE":
             e = self.parse_expr()
             self.expect_word("to")
             path = self.expect_str()
-            return ("write", e, path, line)
+            again = False
+            t2 = self.peek()
+            if (t2 is not None and t2[0] == "WORD"
+                    and t2[1].lower() == "again"):
+                self.adv()
+                again = True
+            return ("write", e, path, again, line)
 
         if kw == "PUT":
             v = self.parse_term()
@@ -510,6 +563,17 @@ class Parser:
 
         if kw == "FOR":
             var = self.expect_nameable()
+            t2 = self.peek()
+            if (t2 is not None and t2[0] == "WORD"
+                    and t2[1].lower() == "in"):
+                # for-each [2.2]: Mesa zoom zoom NAME in LIST
+                self.adv()
+                lst = self.parse_expr()
+                body, ended, tok = self.parse_branch_block()
+                if ended == "else":
+                    self.error("'Mesa or else' only good for 'Mesa tink'!",
+                               tok)
+                return ("foreach", var, lst, body, line)
             self.expect_word("from")
             a = self.parse_expr()
             self.expect_word("to")
@@ -652,6 +716,30 @@ class Parser:
                 self.expect_word("from")
                 lst = self.parse_term()
                 return ("grab", idx, lst, line)
+            if k == "POP":
+                self.adv()
+                lst = self.parse_term()
+                return ("pop", None, lst, line)
+            if k == "POPAT":
+                self.adv()
+                idx = self.parse_term()
+                self.expect_word("from")
+                lst = self.parse_term()
+                return ("popat", idx, lst, line)
+            if k == "FIND":
+                self.adv()
+                x = self.parse_term()
+                self.expect_word("in")
+                lst = self.parse_term()
+                return ("find", x, lst, line)
+            if k == "SORT":
+                self.adv()
+                lst = self.parse_term()
+                return ("sort", lst, line)
+            if k == "EXISTS":
+                self.adv()
+                name = self.expect_nameable()
+                return ("exists", name, line)
             if k == "CALL":
                 return self.parse_call_term()
             if k == "LISTLIT":
@@ -883,9 +971,9 @@ def eval_expr(node, env):
     if k == "grab":
         lst = eval_expr(node[2], env)
         idx = eval_expr(node[1], env)
-        if not isinstance(lst, list):
-            raise MesaError("Mesa grab want a list-ting! Yousa bring "
-                            + kind_of(lst) + "!", node[3])
+        if not isinstance(lst, (list, str)):
+            raise MesaError("Mesa grab want a list-ting or string-ting! "
+                            "Yousa bring " + kind_of(lst) + "!", node[3])
         if not isinstance(idx, int):
             raise MesaError("Mesa grab want a whole numba index! Exsceezme!",
                             node[3])
@@ -894,6 +982,47 @@ def eval_expr(node, env):
         except IndexError:
             raise MesaError("Mesa grab no find dat tings! Da list too short!",
                             node[3])
+    if k in ("pop", "popat"):
+        lst = eval_expr(node[2], env)
+        if not isinstance(lst, list):
+            raise MesaError("Mesa take want a list-ting! Yousa bring "
+                            + kind_of(lst) + "!", node[3])
+        if not lst:
+            raise MesaError("Mesa take from empty list-ting! Mesa tink "
+                            "dat no good!", node[3])
+        if node[1] is None:
+            return lst.pop()
+        idx = eval_expr(node[1], env)
+        if not isinstance(idx, int):
+            raise MesaError("Mesa take at want a whole numba index! "
+                            "Exsceezme!", node[3])
+        try:
+            return lst.pop(idx)
+        except IndexError:
+            raise MesaError("Mesa take no find dat tings! Da list too "
+                            "short!", node[3])
+    if k == "find":
+        x = eval_expr(node[1], env)
+        lst = eval_expr(node[2], env)
+        if not isinstance(lst, list):
+            raise MesaError("Mesa find want a list-ting! Yousa bring "
+                            + kind_of(lst) + "!", node[3])
+        for i, v in enumerate(lst):
+            if v == x:
+                return i
+        return -1
+    if k == "sort":
+        lst = eval_expr(node[1], env)
+        if not isinstance(lst, list):
+            raise MesaError("Mesa line up want a list-ting! Yousa bring "
+                            + kind_of(lst) + "!", node[3])
+        try:
+            return sorted(lst)
+        except TypeError:
+            raise MesaError("Mesa no can line up mixed tings! Numbas and "
+                            "string-tings no go together!", node[3])
+    if k == "exists":
+        return 1 if (node[1] in env or node[1] in FUNCS) else 0
     if k == "call":
         args = [eval_expr(a, env) for a in node[2]]
         return call_function(node[1], args, node[3])
@@ -969,6 +1098,8 @@ def exec_one(s, env):
         except EOFError:
             val = ""
         env[s[1]] = val
+    elif k == "argv":
+        env[s[1]] = list(MESA_ARGV[0])
     elif k == "return":
         raise MesaReturn(eval_expr(s[1], env))
     elif k == "break":
@@ -986,8 +1117,20 @@ def exec_one(s, env):
             err = MesaError("Mesa no sure dat! Yousa mek it false!", s[-1])
             err.is_assert = True
             raise err
+    elif k == "remember":
+        # save da world-session [2.2]: dump every variable as reloadable
+        # 'Mesa keep' source, so --repl can pick it up later
+        try:
+            with open(s[1], "w", encoding="utf-8") as f:
+                for name in sorted(env):
+                    f.write("Mesa keep " + mesa_lit(env[name])
+                            + " in " + name + "\n")
+        except OSError:
+            raise MesaError("Mesa no can remember to '" + s[1]
+                            + "'! Exsceezme!", s[-1])
     elif k == "include":
         path = s[1]
+        prefix = s[2]
         try:
             with open(path, encoding="utf-8") as f:
                 src = f.read()
@@ -999,12 +1142,14 @@ def exec_one(s, env):
         except MesaError as e:
             raise MesaError("Inside da included file '" + path + "': "
                             + e.msg, s[-1])
+        if prefix:
+            prog = rename_prog(prog, prefix)
         register_funcs(prog)
         exec_stmts(prog, env)
     elif k == "write":
         val = fmt(eval_expr(s[1], env))
         try:
-            with open(s[2], "w", encoding="utf-8") as f:
+            with open(s[2], "a" if s[3] else "w", encoding="utf-8") as f:
                 f.write(val + "\n")
         except OSError:
             raise MesaError("Mesa no can write to '" + s[2]
@@ -1041,6 +1186,15 @@ def exec_one(s, env):
             exec_stmts(s[2], env)
         elif s[3] is not None:
             exec_stmts(s[3] if isinstance(s[3], list) else [s[3]], env)
+    elif k == "try":
+        # protect block [2.2]: run da body; if it screech, run da
+        # recovery block instead.  MesaError only - break/go-on and
+        # returns keep flying right past, zoom zoom.
+        try:
+            exec_stmts(s[1], env)
+        except MesaError:
+            if s[2] is not None:
+                exec_stmts(s[2], env)
     elif k == "while":
         LOOP_DEPTH[0] += 1
         try:
@@ -1084,6 +1238,24 @@ def exec_one(s, env):
                 i += step
         finally:
             LOOP_DEPTH[0] -= 1
+    elif k == "foreach":
+        var, lstnode, body = s[1], s[2], s[3]
+        lst = eval_expr(lstnode, env)
+        if not isinstance(lst, list):
+            raise MesaError("Mesa zoom zoom in want a list-ting! Yousa "
+                            "bring " + kind_of(lst) + "!", s[-1])
+        LOOP_DEPTH[0] += 1
+        try:
+            for item in lst:
+                env[var] = item
+                try:
+                    exec_stmts(body, env)
+                except MesaBreak:
+                    break
+                except MesaContinue:
+                    continue
+        finally:
+            LOOP_DEPTH[0] -= 1
     else:
         raise MesaError("Mesa no understand dat utterance!", s[-1])
 
@@ -1097,6 +1269,54 @@ def register_funcs(prog):
                 raise MesaError("Mesa mek two '" + name
                                 + "' fellas! One fella per name!", s[-1])
             FUNCS[name] = (s[2], s[3])
+
+
+def rename_prog(stmts, prefix):
+    """Give every name inside an included program a namespace prefix, so
+    two libraries never collide.  Used by 'Mesa hear from ... as NAME'."""
+    def pn(name):
+        return prefix + "_" + name
+
+    def walk(x):
+        if isinstance(x, list):
+            return [walk(i) for i in x]
+        if not isinstance(x, tuple) or not x or not isinstance(x[0], str):
+            return x
+        k = x[0]
+        if k == "funcdef":
+            return ("funcdef", pn(x[1]), [pn(p) for p in x[2]],
+                    walk(x[3]), x[4])
+        if k == "keep":
+            return ("keep", walk(x[1]), pn(x[2]), x[3])
+        if k == "hear":
+            return ("hear", pn(x[1]), x[2])
+        if k == "var":
+            return ("var", pn(x[1]), x[2])
+        if k == "call":
+            return ("call", pn(x[1]), walk(x[2]), x[3])
+        if k == "for":
+            return ("for", pn(x[1]), walk(x[2]), walk(x[3]),
+                    walk(x[4]) if x[4] is not None else None,
+                    walk(x[5]), x[6])
+        if k == "foreach":
+            return ("foreach", pn(x[1]), walk(x[2]), walk(x[3]), x[4])
+        return tuple(walk(c) for c in x)
+
+    return [walk(s) for s in stmts]
+
+
+def mesa_lit(v):
+    """Serialize a value back into reloadable MEESA source (used by
+    'Mesa remember').  Strings wiv quote marks inside lose dose marks -
+    exsceezme."""
+    if isinstance(v, bool):
+        return "1" if v else "0"
+    if isinstance(v, list):
+        return ("Mesa mek a list of " + str(len(v)) + " "
+                + " ".join(mesa_lit(x) for x in v))
+    if is_num(v):
+        return fmt(v)
+    return '"' + str(v).replace('"', "") + '"'
 
 
 # ---------------------------------------------------------------------------
@@ -1162,6 +1382,55 @@ def try_eval_expr_text(text, env):
         return _REPL_FAIL
 
 
+HISTFILE = ".mesa_history"    # REPL history lives here [2.2]
+HIST_MAX = 200
+
+
+def repl_input(hist):
+    """Read one REPL line.  Wiv arrow-key history when da terminal
+    allows it; plain input() when tings are piped (CI, pipes, ...)."""
+    if not sys.stdin.isatty():
+        return input("Mesa tink: ")
+    try:
+        import msvcrt
+    except ImportError:
+        msvcrt = None
+    if msvcrt is None:
+        try:
+            import readline
+            readline.set_auto_history(False)
+        except ImportError:
+            pass
+        return input("Mesa tink: ")
+    # Windows console: raw-mode arrow navigation through da history
+    idx = len(hist)
+    buf = ""
+    prompt = "Mesa tink: "
+    while True:
+        sys.stdout.write(prompt + buf)
+        sys.stdout.flush()
+        ch = msvcrt.getwch()
+        if ch in ("\x00", "\xe0"):
+            code = msvcrt.getwch()
+            if code == "H" and idx > 0:
+                idx -= 1
+                buf = hist[idx] if 0 <= idx < len(hist) else ""
+            elif code == "P" and idx < len(hist) - 1:
+                idx += 1
+                buf = hist[idx] if 0 <= idx < len(hist) else ""
+            continue
+        if ch in ("\r", "\n"):
+            sys.stdout.write("\n")
+            sys.stdout.flush()
+            return buf
+        if ch == "\x03":
+            raise KeyboardInterrupt
+        if ch in ("\x08", "\x7f"):
+            buf = buf[:-1]
+        elif ch >= " ":
+            buf += ch
+
+
 def repl(env=None):
     print("Mesa jarjar jarjar meesa!  Da Gungan REPL.")
     print("Mesa tink one line at a time - blocks keep going until 'Mesa finish'.")
@@ -1170,10 +1439,23 @@ def repl(env=None):
     if env is None:
         GLOBAL_ENV[0] = {}
         env = GLOBAL_ENV[0]
+    hist = []
+    try:
+        with open(HISTFILE, encoding="utf-8") as f:
+            hist = f.read().splitlines()[-HIST_MAX:]
+    except OSError:
+        pass
     buffer = ""
     while True:
         try:
-            line = input("Mesa tink: ")
+            line = repl_input(hist)
+            if line.strip():
+                hist.append(line)
+                try:
+                    with open(HISTFILE, "w", encoding="utf-8") as f:
+                        f.write("\n".join(hist[-HIST_MAX:]) + "\n")
+                except OSError:
+                    pass
         except (EOFError, KeyboardInterrupt):
             print()
             print("Mesa say so long! Zoom zoom!")
@@ -1216,11 +1498,14 @@ Da programming language where every word is a Jar Jar Binks quote.
 
 Usage:
   python meesa.py da_program.mesa   run a program
+                                    [2.2: extra args go to da program]
   python meesa.py                   da Gungan REPL (interactive)
   python meesa.py --check FILE      parse-check only, no run
   python meesa.py --trace FILE      run wiv full error dump on error
   python meesa.py --repl [FILE]     REPL, preloaded wiv FILE first [2.1]
   python meesa.py --format FILE     pretty-print a program [2.1]
+  python meesa.py --lint FILE       warn about smelly tings [2.2]
+  python meesa.py --phonetic FILE   Gungan phoneticizer [2.2]
   python meesa.py --version         show da version
   python meesa.py --help            dis here
 
@@ -1230,6 +1515,72 @@ Exit codes [2.1]:
   2  usage error (bad flag, file not found, ...)
   3  parse error (syntax, unknown utterance, ...)
   4  'Mesa sure dat' assertion failed"""
+
+
+def lint_source(source):
+    """--lint [2.2]: warn about smelly tings.  Never fails - just
+    judges, zoom zoom."""
+    problems = []
+    for i, raw in enumerate(source.splitlines(), 1):
+        if raw != raw.rstrip():
+            problems.append((i, "trailing whitespace"))
+        indent = raw[:len(raw) - len(raw.lstrip())]
+        if "\t" in indent:
+            problems.append((i, "tab in indentation - use spaces, zoom zoom"))
+        if len(raw) > 100:
+            problems.append((i, "long line (" + str(len(raw)) + " chars)"))
+    if source and not source.endswith("\n"):
+        problems.append((0, "file no end wiv a newline"))
+    return problems
+
+
+PHONETIC_WORDS = {
+    "mesa": "mee-sah", "say": "sah", "keep": "kip", "hear": "heer",
+    "ting": "ting", "tings": "tings", "yousa": "yoo-sah",
+    "wesa": "weh-sah", "mek": "mek", "a": "uh", "fella": "fella",
+    "list": "list", "of": "uv", "numba": "num-bah", "big": "big",
+    "lots": "lots", "stop": "stop", "go": "go", "on": "on",
+    "sure": "shur", "dat": "dat", "tink": "tink", "else": "els",
+    "zoom": "zoom", "finish": "fin-ish", "add": "ad", "take": "tek",
+    "away": "uh-way", "last": "last", "at": "at", "find": "fynd",
+    "line": "lyne", "up": "up", "know": "no", "remember": "ri-mem-ber",
+    "all": "awl", "write": "ryte", "put": "put", "push": "push",
+    "and": "an", "den": "den", "or": "or", "no": "no", "call": "kawl",
+    "grab": "grab", "cut": "kut", "out": "out", "what": "wut",
+    "kind": "kynd", "how": "how", "many": "man-ee", "pick": "pik",
+    "make": "mayk", "right": "ryte", "split": "split",
+    "clean": "kleen", "leftover": "left-oh-ver", "join": "joyn",
+    "da": "dah", "podrace": "pod-race", "wiv": "wiv", "in": "in",
+    "to": "too", "from": "frum", "if": "iff", "more": "mor",
+    "less": "less", "same": "saym", "as": "az", "de": "day",
+    "again": "uh-gen", "by": "by", "true": "troo", "false": "fawls",
+    "not": "not", "is": "iz", "jarjar": "jar-jar", "gungan": "gun-gun",
+}
+
+
+def phonetic_source(source):
+    """--phonetic [2.2]: da Gungan phoneticizer.  Not a compiler -
+    just da sound of da language, written down."""
+    tokens = merge_phrases(tokenize(source))
+    nlines = source.count("\n")
+    if not source.endswith("\n"):
+        nlines += 1
+    nlines = max(nlines, 1)
+    out = [""] * nlines
+    for t in tokens:
+        if t[0] == "PHRASE":
+            ln = t[3]
+            piece = " ".join(PHONETIC_WORDS.get(w, w) for w in t[2].split())
+        elif t[0] == "WORD":
+            ln = t[2]
+            piece = PHONETIC_WORDS.get(t[1].lower(), t[1])
+        else:
+            ln = t[2]
+            piece = str(t[1])
+        if 1 <= ln <= nlines:
+            out[ln - 1] = ((out[ln - 1] + " " + piece)
+                           if out[ln - 1] else piece)
+    return "\n".join(out) + "\n"
 
 
 def format_source(source):
@@ -1257,6 +1608,8 @@ def main():
     trace = False
     check = False
     fmt_mode = False
+    lint_mode = False
+    phon_mode = False
     repl_mode = False
     positional = []
     for a in argv:
@@ -1275,6 +1628,12 @@ def main():
             continue
         if al == "--format":
             fmt_mode = True
+            continue
+        if al == "--lint":
+            lint_mode = True
+            continue
+        if al == "--phonetic":
+            phon_mode = True
             continue
         if al == "--repl":
             repl_mode = True
@@ -1296,14 +1655,45 @@ def main():
         sys.stdout.write(format_source(source))
         return 0
 
+    if lint_mode:
+        if len(positional) != 1:
+            print("Mesa want ONE program file to lint! Exsceezme!")
+            return 2
+        try:
+            with open(positional[0], encoding="utf-8") as f:
+                source = f.read()
+        except OSError:
+            print("Mesa no find dat file! Exsceezme!")
+            return 2
+        problems = lint_source(source)
+        if not problems:
+            print("Mesa sure dat " + positional[0] + " clean! "
+                  "Da podrace is good.")
+            return 0
+        for ln, msg in problems:
+            where = ("line " + str(ln)) if ln else "da end o' file"
+            print(where + ": " + msg)
+        print("Mesa find " + str(len(problems)) + " smelly tings!")
+        return 0
+
+    if phon_mode:
+        if len(positional) != 1:
+            print("Mesa want ONE program file to phoneticize! Exsceezme!")
+            return 2
+        try:
+            with open(positional[0], encoding="utf-8") as f:
+                source = f.read()
+        except OSError:
+            print("Mesa no find dat file! Exsceezme!")
+            return 2
+        sys.stdout.write(phonetic_source(source))
+        return 0
+
     if repl_mode:
         env = GLOBAL_ENV[0] = {}
         if positional:
-            if len(positional) > 1:
-                print("Mesa want ONE program file, but mesa get "
-                      + str(len(positional)) + "! Exsceezme!")
-                return 2
             path = positional[0]
+            MESA_ARGV[0] = positional[1:]
             try:
                 with open(path, encoding="utf-8") as f:
                     source = f.read()
@@ -1325,11 +1715,8 @@ def main():
 
     if not positional:
         return repl()
-    if len(positional) > 1:
-        print("Mesa want ONE program file, but mesa get "
-              + str(len(positional)) + "! Exsceezme!")
-        return 2
     path = positional[0]
+    MESA_ARGV[0] = positional[1:]
     try:
         with open(path, encoding="utf-8") as f:
             source = f.read()

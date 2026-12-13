@@ -1,0 +1,15 @@
+{
+  "comments": {
+    "lineComment": "da podrace"
+  },
+  "autoClosingPairs": [
+    {
+      "open": "\"",
+      "close": "\""
+    }
+  ],
+  "indentationRules": {
+    "increaseIndentPattern": "(?i)\b(mesa tink|mesa or else|mesa else tink|mesa mek a fella|mesa zoom zoom|mesa hear if)\b",
+    "decreaseIndentPattern": "(?i)^\\s*mesa finish\b"
+  }
+}
