@@ -12,7 +12,10 @@ lists, booleans, input and output - all spoken in Gungan.
 **MEESA 2.0** adds da big tings: functions with recursion, lists, boolean
 operators, a REPL, a test suite, and file utterances.  **MEESA 2.1** adds
 string slicing, type queries, a REPL dat echoes bare expressions,
-`--format`, and real exit codes.
+`--format`, and real exit codes.  **MEESA 2.2** rounds out da QoL
+audit: program args, for-each loops, protect blocks, list powers,
+namespaced includes, `Mesa know`, REPL history, `--lint`, `--phonetic`,
+and editor syntax highlighting.
 
 ```
 Da podrace, where da podrace... comments look like dis
@@ -49,9 +52,15 @@ python meesa.py examples/hello_world.mesa   run a program
 python meesa.py                             da Gungan REPL
 python meesa.py --check FILE                parse-check only (lint)
 python meesa.py --trace FILE                run wiv full error dump
+python meesa.py --lint FILE                 warn about smelly tings [2.2]
+python meesa.py --phonetic FILE             Gungan phoneticizer [2.2]
 python meesa.py --version                   show da version
 python run_tests.py                         run da test suite
 ```
+
+Program args ride along after da file [2.2]: `python meesa.py prog.mesa 30
+sa-woom` - den `Mesa hear da tings in tings` gets you both, as strings.
+Da Gungan way of reading argv.
 
 Da REPL keeps da energy going - blocks keep going until you say `Mesa finish`:
 
@@ -86,14 +95,20 @@ Tier legend:
 | `Mesa keep mek dis happen C ... Mesa finish` | while C ... | [P] |
 | `Mesa zoom zoom N from A to B ... Mesa finish` | for N = A to B (inclusive) ... | [Q]+[P] |
 | `Mesa zoom zoom N from A to B by S ...` | counted loop w/ step (2.0) | [Q]+[P] |
+| `Mesa zoom zoom N in LIST ... Mesa finish` | for-each over LIST (2.2) | [Q]+[P] |
 | `Mesa stop` | break out of da loop (2.0) | [P] |
 | `Mesa go on` | continue to next iteration (2.0) | [P] |
 | `Mesa mek a fella name wiv p1 p2 ... Mesa finish` | define function (2.0) | [P] |
 | `Mesa mek dis X` | return X from function (2.0) | [P] |
 | `Mesa call name a b ...` | call function (2.0) | [P] |
 | `Mesa sure dat C` | assert C is truthy (2.0) | [P] |
-| `Mesa hear from "file.mesa"` | run another file (2.0) | [P] |
+| `Mesa hear from "file.mesa" [as PREFIX]` | run another file; `as PREFIX` namespaces every name inside it (2.2) | [P] |
 | `Mesa write X to "file"` | write X to a file (2.0) | [P] |
+| `Mesa write X to "file" again` | append instead of overwrite (2.2) | [P] |
+| `Mesa hear da tings in Y` | Y = program args, a list (2.2) | [P] |
+| `Mesa hear if ... Mesa or else ... Mesa finish` | protect block - on runtime error, run recovery (2.2) | [P] |
+| `Mesa know Y` | 1 if Y is defined (variable or fella), else 0 (2.2) | [P] |
+| `Mesa remember all in "file"` | dump every variable as reloadable source (2.2) | [P] |
 | `Mesa finish` | end of current block | [P] |
 | `Da podrace ...` | comment (whole line) | [Q] |
 
@@ -148,10 +163,14 @@ Comparisons evaluate to `1` (true) or `0` (false).
 | Utterance | Means | Tier |
 |---|---|---|
 | `Mesa mek a list of N a b c ...` | list of N tings | [P] |
-| `Mesa grab I from L` | L[I] (read) | [P] |
+| `Mesa grab I from L` | L[I] - lists and strings (strings since 2.2) | [P] |
 | `Mesa put V in L at I` | L[I] = V | [P] |
 | `Mesa push V in L` | L.append(V) | [P] |
 | `Mesa how many tings L` | len(L) | [P] |
+| `Mesa take last from L` | remove & return last ting (2.2) | [P] |
+| `Mesa take at I from L` | remove & return L[I] (2.2) | [P] |
+| `Mesa find X in L` | first index of X in L, or -1 (2.2) | [P] |
+| `Mesa line up L` | sorted copy of L (2.2) | [P] |
 
 ### Functions (2.0)
 
@@ -179,7 +198,10 @@ Variable names must come from dis list (case doesn't matter - da Gungans no do
 case):
 
 `Yousa, Wesa, Zoom, Binks, Gungan, Gunga, Otoh, Dooting, Jar, Jarjar, Fella,
-Dings, Tings, Watto, Masa, Boss, King, Queen, Padme, Naboo`
+Dings, Tings, Watto, Masa, Boss, King, Queen, Padme, Naboo` - plus, from
+2.2: `Acklay, Ackla, Hobbie, Runa, Kitwista, Sala`.  Namespaced names
+(`prefix_name`, created by `Mesa hear from ... as PREFIX`) count as Gungan
+names too.
 
 Want more? Extend `NAMEABLE` inda `meesa.py` - da Gungans are generous.
 
@@ -275,6 +297,11 @@ so its variables and fella-definitions join yours directly.  If both da lib
 and your program set da same name, **last write wins** - whoever runs later
 speaks loudest.  `tests/12_includes.mesa` pins dis down.
 
+**Namespaced includes (2.2):** say `Mesa hear from "lib.mesa" as otoh` and
+every variable and fella inside lib.mesa gets an `otoh_` prefix - two
+libraries never fight over names.  Plain `Mesa hear from` stays textual and
+shared.  And `Mesa write X to "file" again` appends instead of overwriting.
+
 ### Functions (2.0)
 
 ```
@@ -362,6 +389,41 @@ Mesa finish
 Old-school nested `Mesa tink` / `Mesa or else` still works too - da sugar is
 just faster to say.
 
+### 2.2 tings: for-each, protect, list powers, args (2.2)
+
+Program args arrive as a list of strings:
+
+```
+da podrace run wiv: python meesa.py prog.mesa 10 20
+Mesa hear da tings in tings
+Mesa say Mesa how many tings tings
+Mesa say Mesa grab 0 from tings
+```
+
+For-each loops walk a list:
+
+```
+Mesa zoom zoom binks in tings
+    Mesa say binks
+Mesa finish
+```
+
+Protect blocks catch runtime errors - `Mesa hear if` runs da body, and if
+it screeches, `Mesa or else` runs da recovery instead:
+
+```
+Mesa hear if
+    Mesa keep Mesa grab 9 from tings in dooting
+Mesa or else
+    Mesa say "Exsceezme! Mesa handle dat!"
+Mesa finish
+```
+
+List powers: `Mesa take last from L` pops da end, `Mesa take at I from L`
+pops at an index, `Mesa find X in L` gives da first index of X (or -1),
+`Mesa line up L` gives a sorted copy.  And `Mesa know Y` asks if Y is
+defined (1) or not (0) - works for fella-definitions too.
+
 ### Da Gungan Way - design notes
 
 - **One statement per line.** Indentation is cosmetic; blocks are closed by
@@ -373,7 +435,7 @@ just faster to say.
 
 ---
 
-## Da REPL (2.1)
+## Da REPL (2.2)
 
 Run wiv no file and mesa open da interactive REPL:
 
@@ -390,13 +452,34 @@ Bare expressions echo back (no `Mesa say` needed), blocks span multiple
 lines, and a typo never kills da session - mesa show da error an' keep
 tinkin'.  Preload a file wiv `--repl FILE` to tink inside its namespace.
 
+**History (2.2):** every line you tink gets saved to `.mesa_history` (last
+200 lines) - up/down arrows walk back through it, even in a fresh session.
+
+**Sessions (2.2):** `Mesa remember all in "session.mesa"` dumps every
+variable as reloadable `Mesa keep` source; `python meesa.py --repl
+session.mesa` picks da world back up where you left it.
+
 | Flag | What it does |
 |---|---|
-| `--repl [FILE]` | REPL, optionally preloaded wiv FILE first |
+| `--repl [FILE]` | REPL, optionally preloaded wiv FILE first; extra args go to da program (2.2) |
 | `--check FILE` | parse-check only, no run |
 | `--trace FILE` | full traceback + AST dump on error |
 | `--format FILE` | pretty-print to stdout (trailing whitespace gone, blank-line runs collapsed, indentation sacred - never touched) |
+| `--lint FILE` | warn about smelly tings: trailing whitespace, tabs in indentation, long lines (2.2) |
+| `--phonetic FILE` | Gungan phoneticizer - da sound of da language, written down (2.2) |
 | `--version` | da version |
+
+---
+
+## Editor Support (2.2)
+
+`.mesa` files light up in any editor dat speaks TextMate grammars:
+
+- **VS Code:** copy `editor/vscode/` into your extensions folder, or open
+  that folder and press F5 (Extension Host).  Highlights utterances,
+  strings, numbas, comments, and Gungan names.
+- **Portable grammar:** `editor/meesa.tmLanguage.json` - drop it wherever
+  your editor keeps TextMate grammars.
 
 ---
 
@@ -464,7 +547,7 @@ all plus a smoke check of every example:
 python run_tests.py
 PASS  01_hello.mesa
 ...
-23/23 passed - zoom zoom!
+29/29 passed - zoom zoom!
 ```
 
 ---
@@ -548,12 +631,18 @@ Proof (constructive, three steps):
 break / continue (`Mesa stop` / `Mesa go on`), lists, booleans, floor div,
 REPL, test suite, file utterances.  2.1 shipped: `Mesa cut out` slicing,
 `Mesa what kind`, REPL expression echo + `--repl FILE` preloading,
-`--format`, real exit codes.  Still on da wish list:
+`--format`, real exit codes.  2.2 shipped: program args
+(`Mesa hear da tings`), for-each (`Mesa zoom zoom N in LIST`), protect
+blocks (`Mesa hear if` / `Mesa or else`), list powers (`Mesa take last
+from` / `Mesa take at` / `Mesa find` / `Mesa line up`), string indexing,
+namespaced includes (`as PREFIX`), `Mesa know`, append writes,
+`Mesa remember all in`, REPL history, `--lint`, `--phonetic`, and editor
+highlighting.  Still on da wish list:
 
-- Namespaced includes (`Mesa hear from "lib.mesa"` wiv a prefix)
-- Single-character string indexing (`Mesa grab I from string-ting`)
-- A `Mesa gungan` translator dat phoneticizes output
-- More Gungan names
+- A `lib/` standard library of reusable Gungan utterances
+- Unused-variable detection beyond --lint
+- Runtime phoneticizer - make every `Mesa say` come out Gungan-flavored
+- A faster interpreter core (da counter machine is cute, but slow on big loops)
 
 ## Honesty Corner
 

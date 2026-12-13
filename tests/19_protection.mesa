@@ -1,0 +1,17 @@
+da podrace --- 19: Mesa hear if - protect blocks [2.2] ---
+Mesa hear if
+    Mesa keep Mesa grab 99 from wesa in tings
+Mesa or else
+    Mesa say "Exsceezme! Mesa handle dat!"
+Mesa finish
+Mesa keep Mesa mek a list of 2 1 2 in wesa
+Mesa hear if
+    Mesa keep Mesa grab 1 from wesa in tings
+    Mesa say Mesa join "zoom zoom tings is " tings
+Mesa or else
+    Mesa say "Exsceezme!"
+Mesa finish
+Mesa hear if
+    Mesa say Mesa add 1 2
+    Mesa say "no error here"
+Mesa finish

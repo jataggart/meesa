@@ -1,0 +1,6 @@
+da podrace --- 16: namespaced includes [2.2] ---
+Mesa hear from "tests/lib_ns.mesa" as otoh
+Mesa say otoh_binks
+Mesa say Mesa call otoh_boss "General Kenobi"
+Mesa keep "mine" in binks
+Mesa say binks

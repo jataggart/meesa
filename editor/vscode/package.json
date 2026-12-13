@@ -1,0 +1,42 @@
+{
+  "name": "meesa",
+  "displayName": "MEESA",
+  "description": "Jar Jar Binks syntax highlighting for MEESA programs",
+  "version": "2.2.0",
+  "publisher": "jataggart",
+  "license": "MIT",
+  "engines": {
+    "vscode": ">=1.60.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "meesa",
+    "jar jar",
+    "gungan",
+    "meme"
+  ],
+  "contributes": {
+    "languages": [
+      {
+        "id": "meesa",
+        "aliases": [
+          "MEESA",
+          "meesa"
+        ],
+        "extensions": [
+          ".mesa"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "meesa",
+        "scopeName": "source.mesa",
+        "path": "./syntaxes/meesa.tmLanguage.json"
+      }
+    ]
+  }
+}
