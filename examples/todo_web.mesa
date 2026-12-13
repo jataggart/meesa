@@ -1,0 +1,283 @@
+da podrace --- todo_web.mesa: compile da todo checklist into a web app [2.3] ---
+da podrace Reads todo.txt (or seeds demo tings) and writes todo_web.html - a
+da podrace self-contained, zero-dependency checklist. Open it in any browser!
+da podrace Round trip: da web app can Export to Gungan - dat is a todo.txt
+da podrace file mesa itself can read back. Sa-woom!
+
+Mesa mek a fella fella_text wiv dings
+    Mesa mek dis Mesa cut out 4 to Mesa how many tings dings from dings
+Mesa finish
+
+Mesa mek a fella fella_flag wiv dings
+    Mesa tink Mesa grab 1 from dings de same as "x"
+        Mesa mek dis 1
+    Mesa or else
+        Mesa mek dis 0
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella fella_esc wiv dings
+    Mesa keep "" in wesa
+    Mesa zoom zoom masa from 1 to Mesa how many tings dings
+        Mesa keep Mesa grab Mesa take away masa 1 from dings in jar
+        Mesa tink jar de same as "&"
+            Mesa keep Mesa join wesa "&amp;" in wesa
+        Mesa or else
+            Mesa tink jar de same as "<"
+                Mesa keep Mesa join wesa "&lt;" in wesa
+            Mesa or else
+                Mesa tink jar de same as ">"
+                    Mesa keep Mesa join wesa "&gt;" in wesa
+                Mesa or else
+                    Mesa keep Mesa join wesa jar in wesa
+                Mesa finish
+            Mesa finish
+        Mesa finish
+    Mesa finish
+    Mesa mek dis wesa
+Mesa finish
+
+Mesa mek a fella fella_li wiv dings
+    Mesa keep Mesa call fella_text dings in otoh
+    Mesa keep Mesa call fella_esc otoh in binks
+    Mesa keep "<li class='ting'><input type='checkbox'><span class='txt'>" in wesa
+    Mesa tink Mesa call fella_flag dings de same as 1
+        Mesa keep "<li class='ting done'><input type='checkbox' checked><span class='txt'>" in wesa
+    Mesa finish
+    Mesa keep Mesa join wesa binks "</span><button class='del'>x</button></li>\n" in wesa
+    Mesa mek dis wesa
+Mesa finish
+
+Mesa mek a fella fella_script
+    Mesa keep Mesa mek a list of 0 in wesa
+    Mesa push "var NL = String.fromCharCode(10);\n" in wesa
+    Mesa push "var KEY = 'gungan-todo-v1';\n" in wesa
+    Mesa push "var list = document.getElementById('list');\n" in wesa
+    Mesa push "var counter = document.getElementById('counter');\n" in wesa
+    Mesa push "var box = document.getElementById('newting');\n" in wesa
+    Mesa push "var state = [];\n" in wesa
+    Mesa push "function trim(s) {\n" in wesa
+    Mesa push "  var a = 0;\n" in wesa
+    Mesa push "  var b = s.length;\n" in wesa
+    Mesa push "  while (a < b && s.charAt(a) <= ' ') a = a + 1;\n" in wesa
+    Mesa push "  while (b > a && s.charAt(b - 1) <= ' ') b = b - 1;\n" in wesa
+    Mesa push "  return s.slice(a, b);\n" in wesa
+    Mesa push "}\n" in wesa
+    Mesa push "function parseLine(line) {\n" in wesa
+    Mesa push "  var done = line.slice(0, 3) === '[x]';\n" in wesa
+    Mesa push "  return [line.slice(4), done ? 1 : 0];\n" in wesa
+    Mesa push "}\n" in wesa
+    Mesa push "function toLine(item) {\n" in wesa
+    Mesa push "  return (item[1] ? '[x] ' : '[ ] ') + item[0];\n" in wesa
+    Mesa push "}\n" in wesa
+    Mesa push "function fromDom() {\n" in wesa
+    Mesa push "  var out = [];\n" in wesa
+    Mesa push "  var items = list.getElementsByTagName('li');\n" in wesa
+    Mesa push "  for (var i = 0; i < items.length; i++) {\n" in wesa
+    Mesa push "    out.push([items[i].querySelector('.txt').textContent, items[i].querySelector('input').checked ? 1 : 0]);\n" in wesa
+    Mesa push "  }\n" in wesa
+    Mesa push "  return out;\n" in wesa
+    Mesa push "}\n" in wesa
+    Mesa push "function save() {\n" in wesa
+    Mesa push "  var lines = [];\n" in wesa
+    Mesa push "  for (var i = 0; i < state.length; i++) lines.push(toLine(state[i]));\n" in wesa
+    Mesa push "  localStorage.setItem(KEY, lines.join(NL));\n" in wesa
+    Mesa push "}\n" in wesa
+    Mesa push "function load() {\n" in wesa
+    Mesa push "  var raw = localStorage.getItem(KEY);\n" in wesa
+    Mesa push "  if (raw === null) return fromDom();\n" in wesa
+    Mesa push "  var out = [];\n" in wesa
+    Mesa push "  var lines = raw.split(NL);\n" in wesa
+    Mesa push "  for (var i = 0; i < lines.length; i++) {\n" in wesa
+    Mesa push "    if (lines[i]) out.push(parseLine(lines[i]));\n" in wesa
+    Mesa push "  }\n" in wesa
+    Mesa push "  return out;\n" in wesa
+    Mesa push "}\n" in wesa
+    Mesa push "function count() {\n" in wesa
+    Mesa push "  var done = 0;\n" in wesa
+    Mesa push "  for (var i = 0; i < state.length; i++) if (state[i][1] === 1) done = done + 1;\n" in wesa
+    Mesa push "  if (state.length === 0) counter.textContent = 'da list empty - sa-woom!';\n" in wesa
+    Mesa push "  else if (done === state.length) counter.textContent = 'all tings finished - da Naboo is safe!';\n" in wesa
+    Mesa push "  else counter.textContent = done + ' of ' + state.length + ' tings finished';\n" in wesa
+    Mesa push "}\n" in wesa
+    Mesa push "function makeToggle(idx, cb) {\n" in wesa
+    Mesa push "  return function () {\n" in wesa
+    Mesa push "    state[idx][1] = cb.checked ? 1 : 0;\n" in wesa
+    Mesa push "    save();\n" in wesa
+    Mesa push "    count();\n" in wesa
+    Mesa push "  };\n" in wesa
+    Mesa push "}\n" in wesa
+    Mesa push "\n" in wesa
+    Mesa push "function render() {\n" in wesa
+    Mesa push "  list.innerHTML = '';\n" in wesa
+    Mesa push "  for (var i = 0; i < state.length; i++) {\n" in wesa
+    Mesa push "    var li = document.createElement('li');\n" in wesa
+    Mesa push "    li.className = state[i][1] === 1 ? 'ting done' : 'ting';\n" in wesa
+    Mesa push "    let idx = i;\n" in wesa
+    Mesa push "    var cb = document.createElement('input');\n" in wesa
+    Mesa push "    cb.type = 'checkbox';\n" in wesa
+    Mesa push "    cb.setAttribute('aria-label', state[i][0]);\n" in wesa
+    Mesa push "    cb.checked = state[i][1] === 1;\n" in wesa
+    Mesa push "    cb.addEventListener('change', makeToggle(idx, cb));\n" in wesa
+    Mesa push "    var span = document.createElement('span');\n" in wesa
+    Mesa push "    span.className = 'txt';\n" in wesa
+    Mesa push "    span.textContent = state[i][0];\n" in wesa
+    Mesa push "    var btn = document.createElement('button');\n" in wesa
+    Mesa push "    btn.className = 'del';\n" in wesa
+    Mesa push "    btn.textContent = 'x';\n" in wesa
+    Mesa push "    btn.setAttribute('aria-label', 'Delete ting: ' + state[i][0]);\n" in wesa
+    Mesa push "    btn.addEventListener('click', function () {\n" in wesa
+    Mesa push "      state.splice(idx, 1);\n" in wesa
+    Mesa push "      save();\n" in wesa
+    Mesa push "      render();\n" in wesa
+    Mesa push "    });\n" in wesa
+    Mesa push "    li.appendChild(cb);\n" in wesa
+    Mesa push "    li.appendChild(span);\n" in wesa
+    Mesa push "    li.appendChild(btn);\n" in wesa
+    Mesa push "    list.appendChild(li);\n" in wesa
+    Mesa push "  }\n" in wesa
+    Mesa push "  count();\n" in wesa
+    Mesa push "}\n" in wesa
+    Mesa push "function addTing() {\n" in wesa
+    Mesa push "  var text = trim(box.value);\n" in wesa
+    Mesa push "  if (!text) return;\n" in wesa
+    Mesa push "  state.push([text, 0]);\n" in wesa
+    Mesa push "  box.value = '';\n" in wesa
+    Mesa push "  save();\n" in wesa
+    Mesa push "  render();\n" in wesa
+    Mesa push "}\n" in wesa
+    Mesa push "function exportTxt() {\n" in wesa
+    Mesa push "  var lines = [];\n" in wesa
+    Mesa push "  for (var i = 0; i < state.length; i++) lines.push(toLine(state[i]));\n" in wesa
+    Mesa push "  var blob = new Blob([lines.join(NL) + NL], { type: 'text/plain' });\n" in wesa
+    Mesa push "  var a = document.createElement('a');\n" in wesa
+    Mesa push "  a.href = URL.createObjectURL(blob);\n" in wesa
+    Mesa push "  a.download = 'todo.txt';\n" in wesa
+    Mesa push "  document.body.appendChild(a);\n" in wesa
+    Mesa push "  a.click();\n" in wesa
+    Mesa push "  document.body.removeChild(a);\n" in wesa
+    Mesa push "}\n" in wesa
+    Mesa push "function importTxt(file) {\n" in wesa
+    Mesa push "  var reader = new FileReader();\n" in wesa
+    Mesa push "  reader.onload = function () {\n" in wesa
+    Mesa push "    var lines = reader.result.split(NL);\n" in wesa
+    Mesa push "    var out = [];\n" in wesa
+    Mesa push "    for (var i = 0; i < lines.length; i++) {\n" in wesa
+    Mesa push "      if (lines[i]) out.push(parseLine(lines[i]));\n" in wesa
+    Mesa push "    }\n" in wesa
+    Mesa push "    state = out;\n" in wesa
+    Mesa push "    save();\n" in wesa
+    Mesa push "    render();\n" in wesa
+    Mesa push "  };\n" in wesa
+    Mesa push "  reader.readAsText(file);\n" in wesa
+    Mesa push "}\n" in wesa
+    Mesa push "document.getElementById('addbtn').addEventListener('click', addTing);\n" in wesa
+    Mesa push "box.addEventListener('keydown', function (ev) {\n" in wesa
+    Mesa push "  if (ev.key === 'Enter') addTing();\n" in wesa
+    Mesa push "});\n" in wesa
+    Mesa push "document.getElementById('exportbtn').addEventListener('click', exportTxt);\n" in wesa
+    Mesa push "document.getElementById('clearbtn').addEventListener('click', function () {\n" in wesa
+    Mesa push "  var out = [];\n" in wesa
+    Mesa push "  for (var i = 0; i < state.length; i++) if (state[i][1] !== 1) out.push(state[i]);\n" in wesa
+    Mesa push "  state = out;\n" in wesa
+    Mesa push "  save();\n" in wesa
+    Mesa push "  render();\n" in wesa
+    Mesa push "});\n" in wesa
+    Mesa push "document.getElementById('resetbtn').addEventListener('click', function () {\n" in wesa
+    Mesa push "  localStorage.removeItem(KEY);\n" in wesa
+    Mesa push "  location.reload();\n" in wesa
+    Mesa push "});\n" in wesa
+    Mesa push "document.getElementById('importfile').addEventListener('change', function () {\n" in wesa
+    Mesa push "  if (this.files.length) importTxt(this.files[0]);\n" in wesa
+    Mesa push "  this.value = '';\n" in wesa
+    Mesa push "});\n" in wesa
+    Mesa push "state = load();\n" in wesa
+    Mesa push "render();\n" in wesa
+    Mesa keep "" in binks
+    Mesa zoom zoom sala in wesa
+        Mesa keep Mesa join binks sala in binks
+    Mesa finish
+    Mesa mek dis binks
+Mesa finish
+
+da podrace --- load da checklist (fresh start wiv demo tings if no file) ---
+Mesa keep Mesa mek a list of 0 in tings
+Mesa hear if
+    Mesa hear gunga from "todo.txt"
+    Mesa keep Mesa break apart gunga by "\n" in otoh
+    Mesa zoom zoom dings in otoh
+        Mesa tink Mesa how many tings dings more den 4
+            Mesa push dings in tings
+        Mesa finish
+    Mesa finish
+Mesa or else
+    Mesa push "[ ] Defend da Naboo power cell" in tings
+    Mesa push "[x] Trade message wiv Queen Amidala" in tings
+    Mesa push "[ ] Fix da podrace - again" in tings
+    Mesa say "(no todo.txt - Mesa seed three demo tings, sa-woom!)"
+Mesa finish
+
+da podrace --- compile da page ---
+Mesa keep Mesa mek a list of 0 in wesa
+Mesa push "<!doctype html>\n" in wesa
+Mesa push "<html lang='en'>\n" in wesa
+Mesa push "<head>\n" in wesa
+Mesa push "<meta charset='utf-8'>\n" in wesa
+Mesa push "<meta name='viewport' content='width=device-width, initial-scale=1'>\n" in wesa
+Mesa push "<title>MEESA Todo - da Gungan Checklist</title>\n" in wesa
+Mesa push "<style>\n" in wesa
+Mesa push "body { background: #071c0d; color: #d9f2dc; font-family: Trebuchet MS, Verdana, sans-serif; max-width: 640px; margin: 24px auto; padding: 0 16px; }\n" in wesa
+Mesa push "h1 { color: #ffd23f; margin-bottom: 4px; }\n" in wesa
+Mesa push ".sub { color: #7fbf8a; font-style: italic; margin-top: 0; }\n" in wesa
+Mesa push ".row { display: flex; gap: 8px; margin: 16px 0; }\n" in wesa
+Mesa push ".row input { flex: 1; background: #0e2f18; color: #eafff0; border: 1px solid #1e6b34; border-radius: 8px; padding: 10px 12px; font-size: 15px; }\n" in wesa
+Mesa push "button { background: #1e6b34; color: #eafff0; border: 0; border-radius: 8px; padding: 10px 14px; cursor: pointer; font-size: 14px; }\n" in wesa
+Mesa push "button:hover { background: #2a8c46; }\n" in wesa
+Mesa push "ul { list-style: none; padding: 0; margin: 0; }\n" in wesa
+Mesa push "li.ting { display: flex; align-items: center; gap: 10px; background: #0e2f18; border: 1px solid #1e6b34; border-radius: 10px; padding: 10px 12px; margin: 6px 0; }\n" in wesa
+Mesa push "li.ting .txt { flex: 1; }\n" in wesa
+Mesa push "li.ting.done .txt { text-decoration: line-through; color: #6f9a78; }\n" in wesa
+Mesa push "li.ting input { width: 18px; height: 18px; accent-color: #ffd23f; }\n" in wesa
+Mesa push "button.del { background: #5a2020; padding: 4px 10px; border-radius: 6px; }\n" in wesa
+Mesa push "button.del:hover { background: #7a2a2a; }\n" in wesa
+Mesa push "#counter { color: #ffd23f; margin: 14px 0; }\n" in wesa
+Mesa push ".footer { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0; }\n" in wesa
+Mesa push ".footer label { background: #1e6b34; color: #eafff0; border-radius: 8px; padding: 10px 14px; cursor: pointer; font-size: 14px; }\n" in wesa
+Mesa push ".footer label:hover { background: #2a8c46; }\n" in wesa
+Mesa push ".note { color: #557a5e; font-size: 12px; }\n" in wesa
+Mesa push "</style>\n" in wesa
+Mesa push "</head>\n" in wesa
+Mesa push "<body>\n" in wesa
+Mesa push "<h1>MEESA Todo</h1>\n" in wesa
+Mesa push "<p class='sub'>da Gungan checklist - compiled from todo.txt by pure Mesa</p>\n" in wesa
+Mesa push "<div class='row'>\n" in wesa
+Mesa push "<input id='newting' type='text' aria-label='Add a ting, boss' placeholder='Add a ting, boss...'>\n" in wesa
+Mesa push "<button id='addbtn'>Add Ting</button>\n" in wesa
+Mesa push "</div>\n" in wesa
+Mesa push "<ul id='list'>\n" in wesa
+Mesa zoom zoom dings in tings
+    Mesa keep Mesa call fella_li dings in otoh
+    Mesa push otoh in wesa
+Mesa finish
+Mesa push "</ul>\n" in wesa
+Mesa push "<div id='counter'></div>\n" in wesa
+Mesa push "<div class='footer'>\n" in wesa
+Mesa push "<button id='exportbtn'>Export to Gungan</button>\n" in wesa
+Mesa push "<label for='importfile'>Import from Gungan</label>\n" in wesa
+Mesa push "<input id='importfile' type='file' accept='.txt' hidden>\n" in wesa
+Mesa push "<button id='clearbtn'>Clear Finished</button>\n" in wesa
+Mesa push "<button id='resetbtn'>Reset to Mesa Compile</button>\n" in wesa
+Mesa push "</div>\n" in wesa
+Mesa push "<p class='note'>Mesa compiles da starting list from todo.txt. Da browser remembers your changes - use Export to Gungan to save back to todo.txt, then re-run Mesa to bake it in. Exsceezme!</p>\n" in wesa
+Mesa push "<script>\n" in wesa
+Mesa push Mesa call fella_script in wesa
+Mesa push "</script>\n" in wesa
+Mesa push "</body>\n" in wesa
+Mesa push "</html>\n" in wesa
+Mesa keep "" in gunga
+Mesa zoom zoom jar in wesa
+    Mesa keep Mesa join gunga jar in gunga
+Mesa finish
+Mesa write gunga to "todo_web.html"
+Mesa say "Sa-woom! Mesa compile da checklist into todo_web.html"
+Mesa say "Open it in da browser - da tings live there now, boss!"

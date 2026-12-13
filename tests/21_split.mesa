@@ -1,0 +1,13 @@
+da podrace --- 21: Mesa break apart - string splitting [2.3] ---
+Mesa keep "a,b,,c" in wesa
+Mesa keep Mesa break apart wesa by "," in binks
+Mesa say binks
+Mesa say Mesa how many tings binks
+Mesa keep "one-two-three" in dooting
+Mesa keep Mesa break apart dooting by "-" in otoh
+Mesa say Mesa grab 1 from otoh
+Mesa keep "Zoom zoom\nZoom" in gunga
+Mesa keep Mesa break apart gunga by "\n" in tings
+Mesa say Mesa how many tings tings
+Mesa say Mesa grab 0 from tings
+Mesa sure dat Mesa grab 2 from binks de same as ""

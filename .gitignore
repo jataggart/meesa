@@ -6,3 +6,5 @@ tests/out_*.txt
 tests/review_session.mesa
 tour_output.txt
 .mesa_history
+todo.txt
+todo_web.html

@@ -1,0 +1,148 @@
+da podrace --- todo.mesa: da Gungan todo checklist - pure MESA, zero web-tings ---
+da podrace Run me:   python meesa.py examples/todo.mesa
+da podrace Demo me:  python meesa.py examples/todo.mesa demo
+da podrace todo.txt lives beside yousa - "[x] done ting" / "[ ] open ting" per line
+
+Mesa mek a fella fella_text wiv dings
+    Mesa mek dis Mesa cut out 4 to Mesa how many tings dings from dings
+Mesa finish
+
+Mesa mek a fella fella_flag wiv dings
+    Mesa tink Mesa grab 1 from dings de same as "x"
+        Mesa mek dis 1
+    Mesa or else
+        Mesa mek dis 0
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella fella_entry wiv dings binks
+    Mesa tink binks de same as 1
+        Mesa mek dis Mesa join "[x] " dings
+    Mesa or else
+        Mesa mek dis Mesa join "[ ] " dings
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella fella_save wiv dings
+    Mesa keep "" in gunga
+    Mesa zoom zoom jar in dings
+        Mesa keep Mesa join gunga jar "\n" in gunga
+    Mesa finish
+    Mesa mek dis gunga
+Mesa finish
+
+Mesa mek a fella fella_show wiv dings
+    Mesa tink Mesa how many tings dings de same as 0
+        Mesa say "(da list empty - sa-woom! Add a ting!)"
+    Mesa or else
+        Mesa zoom zoom masa from 1 to Mesa how many tings dings
+            Mesa keep Mesa grab Mesa take away masa 1 from dings in otoh
+            Mesa tink Mesa call fella_flag otoh de same as 1
+                Mesa say Mesa join masa ". [x] " Mesa call fella_text otoh
+            Mesa or else
+                Mesa say Mesa join masa ". [ ] " Mesa call fella_text otoh
+            Mesa finish
+        Mesa finish
+    Mesa finish
+Mesa finish
+
+da podrace --- load da checklist (fresh start if no file yet) ---
+Mesa hear da tings in wesa
+Mesa keep Mesa mek a list of 0 in tings
+Mesa hear if
+    Mesa hear gunga from "todo.txt"
+    Mesa keep Mesa break apart gunga by "\n" in otoh
+    Mesa zoom zoom dings in otoh
+        Mesa tink Mesa how many tings dings more den 0
+            Mesa push dings in tings
+        Mesa finish
+    Mesa finish
+Mesa or else
+    Mesa say "(no todo.txt found - fresh start, sa-woom!)"
+Mesa finish
+
+da podrace --- demo mode: scripted tings, then done ---
+Mesa keep 1 in zoom
+Mesa tink Mesa find "demo" in wesa no de same as -1
+    Mesa push "[ ] Defend da Naboo power cell" in tings
+    Mesa push "[x] Trade message wiv Queen Amidala" in tings
+    Mesa push "[ ] Fix da podrace - again" in tings
+    Mesa push "[ ] Teach da Jar Jar to code" in tings
+    Mesa keep Mesa call fella_save tings in gunga
+    Mesa write gunga to "todo.txt"
+    Mesa call fella_show tings
+    Mesa say "Sa-woom! Demo complete - 4 tings saved to todo.txt"
+    Mesa keep 0 in zoom
+Mesa finish
+
+da podrace --- da menu ---
+Mesa keep mek dis happen zoom
+    Mesa say ""
+    Mesa say "=== Da Gungan Todo Checklist ==="
+    Mesa call fella_show tings
+    Mesa say ""
+    Mesa say "1. Look at da list    2. Add a ting    3. Finish a ting"
+    Mesa say "4. Delete a ting      5. Save         6. Say goodbye"
+    Mesa hear boss
+    Mesa tink boss de same as ""
+        da podrace --- EOF / empty utterance: no user to talk to, so wave goodbye ---
+        Mesa say "Goodbye, boss! Da Gungans send yousa dere regards - exsceezme!"
+        Mesa keep 0 in zoom
+    Mesa or else
+    Mesa else tink boss de same as "1"
+        Mesa call fella_show tings
+    Mesa else tink boss de same as "2"
+        Mesa say "What ting yousa want to add, boss?"
+        Mesa hear dings
+        Mesa push Mesa call fella_entry dings 0 in tings
+        Mesa say "Sa-woom! Added to da list!"
+    Mesa else tink boss de same as "3"
+        Mesa say "Which ting number yousa finish?"
+        Mesa hear dings
+        Mesa keep -1 in masa
+        Mesa hear if
+            Mesa keep Mesa mek numba dings in masa
+        Mesa or else
+            Mesa say "Exsceezme! Dat no numba!"
+        Mesa finish
+        Mesa tink masa less den 1 Mesa or den masa more den Mesa how many tings tings
+            Mesa say "Exsceezme! Dat ting no exist in da list!"
+        Mesa or else
+            Mesa keep Mesa grab Mesa take away masa 1 from tings in otoh
+            Mesa keep Mesa call fella_text otoh in jar
+            Mesa tink Mesa call fella_flag otoh de same as 1
+                Mesa put Mesa call fella_entry jar 0 in tings at Mesa take away masa 1
+            Mesa or else
+                Mesa put Mesa call fella_entry jar 1 in tings at Mesa take away masa 1
+            Mesa finish
+            Mesa say "Sa-woom!"
+        Mesa finish
+    Mesa else tink boss de same as "4"
+        Mesa say "Which ting number yousa delete?"
+        Mesa hear dings
+        Mesa keep -1 in masa
+        Mesa hear if
+            Mesa keep Mesa mek numba dings in masa
+        Mesa or else
+            Mesa say "Exsceezme! Dat no numba!"
+        Mesa finish
+        Mesa tink masa less den 1 Mesa or den masa more den Mesa how many tings tings
+            Mesa say "Exsceezme! Dat ting no exist in da list!"
+        Mesa or else
+            Mesa keep Mesa take at Mesa take away masa 1 from tings in otoh
+            Mesa say Mesa join "Sa-woom! Deleted: " Mesa call fella_text otoh
+        Mesa finish
+    Mesa else tink boss de same as "5"
+        Mesa keep Mesa call fella_save tings in gunga
+        Mesa write gunga to "todo.txt"
+        Mesa say "Sa-woom! Saved to todo.txt"
+    Mesa else tink boss de same as "6"
+        Mesa keep Mesa call fella_save tings in gunga
+        Mesa write gunga to "todo.txt"
+        Mesa say "Goodbye, boss! Da Gungans send yousa dere regards - exsceezme!"
+        Mesa keep 0 in zoom
+    Mesa or else
+        Mesa say "Mesa no understand dat utterance! Try again, boss."
+    Mesa finish
+Mesa finish
+
