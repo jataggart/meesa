@@ -28,10 +28,13 @@ RUNNER_FLAGS = ("--check", "--trace", "--format", "--lint",
 
 
 def run_one(path, args=()):
-    # interpreter flags go BEFORE da program file - da interpreter
-    # hands everything after da first filename to da program as argv
-    flags = [a for a in args if a in RUNNER_FLAGS]
-    rest = [a for a in args if a not in RUNNER_FLAGS]
+    # only LEADING runner flags ride before da program file - once a
+    # non-flag shows up, everything else belongs to da program as argv
+    # (jus' like meesa.py promises), even --lookalikes like --gungan
+    flags = []
+    rest = list(args)
+    while rest and rest[0] in RUNNER_FLAGS:
+        flags.append(rest.pop(0))
     return subprocess.run(
         [sys.executable, "meesa.py", *flags, path, *rest],
         capture_output=True, text=True, timeout=TIMEOUT)

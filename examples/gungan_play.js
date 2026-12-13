@@ -53,6 +53,17 @@ function merr(msg, line) {
 }
 
 /* -------------------------------------------------------------- da lexer */
+function stripComments(src) {
+  // jus' like Python's compile_program: any line dat starts wiv
+  // 'da podrace' (colon and all!) becomes empty - line numbers stay
+  // intact for good error messages
+  var lines = src.split("\n"), out = [];
+  for (var li = 0; li < lines.length; li++) {
+    out.push(/^\s*da podrace/i.test(lines[li]) ? "" : lines[li]);
+  }
+  return out.join("\n");
+}
+
 function tokenize(src) {
   var raw = [], line = 1, i = 0, n = src.length;
   while (i < n) {
@@ -117,13 +128,6 @@ function mergePhrases(raw) {
         }
         if (ok) { matched = cands[ci][1]; break; }
       }
-    }
-    if (matched === "da podrace") {
-      // comment phrase - swallow it and da rest of da line, jus' like
-      // da sacred lexer does (comments ride to da end of da line)
-      i += matched.split(" ").length;
-      while (i < raw.length && raw[i][2] <= t[2]) i++;   // t[2] = line
-      continue;
     }
     if (matched) { out.push(["PHRASE", KEYWORDS[matched], matched, t[2]]); i += matched.split(" ").length; }
     else { out.push(t); i++; }
@@ -235,6 +239,16 @@ Parser.prototype.parseStatement = function () {
   }
   if (kw === "FUNCDEF") {
     this.error("'Mesa mek a fella' belong at da top level of da program!", t);
+  }
+  if (kw === "ELSEIF") {
+    // same diagnostic as da Python parser - 'Mesa else tink' only
+    // rides inside da 'Mesa or else' region of an if chain
+    this.error("'Mesa else tink' belong after 'Mesa or else'! Yousa mek it wrong!", t);
+  }
+  if (kw === "COMMENT") {
+    // da stripComments pre-pass eats da line-start ones; dis one is
+    // for a mid-line 'da podrace' - same error as da Python parser
+    this.error("'Da podrace' only good for comments at da start of a line!", t);
   }
   if (kw === "IF") {
     var cond = this.parseExpr();
@@ -480,11 +494,13 @@ var FUNCS = {}, GENV = {}, STEPS = [0], MAX_STEPS = 400000;
 var OUT = [];
 
 function kindOf(v) {
+  if (v instanceof Map) return "stash-ting";
   if (v !== null && typeof v === "object") return Array.isArray(v) ? "list-ting" : "stash-ting";
   return typeof v === "number" ? "numba" : "string-ting";
 }
 function isNum(v) { return typeof v === "number"; }
 function truthy(v) {
+  if (v instanceof Map) return v.size > 0;
   if (v !== null && typeof v === "object") {
     return Array.isArray(v) ? v.length > 0 : Object.keys(v).length > 0;
   }
@@ -492,6 +508,11 @@ function truthy(v) {
   return v !== "";
 }
 function mfmt(v) {
+  if (v instanceof Map) {
+    var mp = [];
+    v.forEach(function (mv, mk) { mp.push(mfmt(mk) + ": " + mfmt(mv)); });
+    return "{" + mp.join(", ") + "}";
+  }
   if (v !== null && typeof v === "object") {
     if (Array.isArray(v)) return "[" + v.map(mfmt).join(", ") + "]";
     var parts = [];
@@ -570,19 +591,21 @@ function evalExpr(node, env) {
       if (!isNum(a)) merr("Mesa tink dat no numba! " + kindOf(a) + " no good for Mesa make right!", node[3]);
       return Math.abs(a);
     }
-    if (a === null || typeof a !== "object") merr("Mesa how many tings want a list, string, or stash-ting!", node[3]);
+    if (a instanceof Map) return a.size;
+    if (typeof a === "string") return a.length;
+    if (a === null || typeof a !== "object") merr("Mesa how many tings want a list, string, or stash-ting! " + kindOf(a) + " no good!", node[3]);
     return Array.isArray(a) ? a.length : Object.keys(a).length;
   }
   if (k === "grab") {
     var lst = evalExpr(node[2], env), idx = evalExpr(node[1], env);
-    if (lst !== null && typeof lst === "object" && !Array.isArray(lst)) {
-      var key = String(idx);
-      if (!Object.prototype.hasOwnProperty.call(lst, key)) merr("Mesa grab no find dat key '" + mfmt(idx) + "' inda da stash! Exsceezme!", node[3]);
-      return lst[key];
+    if (lst instanceof Map) {
+      if (!lst.has(idx)) merr("Mesa grab no find dat key '" + mfmt(idx) + "' inda da stash! Exsceezme!", node[3]);
+      return lst.get(idx);
     }
     if (!(Array.isArray(lst) || typeof lst === "string")) merr("Mesa grab want a list-ting or string-ting! Yousa bring " + kindOf(lst) + "!", node[3]);
     var gi = asInt(idx);
     if (gi === null) merr("Mesa grab want a whole numba index! Exsceezme!", node[3]);
+    if (gi < 0) gi += lst.length;   // Python-style negative indexing
     if (gi < 0 || gi >= lst.length) merr("Mesa grab no find dat tings! Da list too short!", node[3]);
     return lst[gi];
   }
@@ -607,8 +630,8 @@ function evalExpr(node, env) {
   }
   if (k === "knowin") {
     var cont = evalExpr(node[2], env), item = evalExpr(node[1], env);
-    if (cont !== null && typeof cont === "object" && !Array.isArray(cont)) {
-      return Object.prototype.hasOwnProperty.call(cont, String(item)) ? 1 : 0;
+    if (cont instanceof Map) {
+      return cont.has(item) ? 1 : 0;
     }
     if (Array.isArray(cont)) {
       for (var vi = 0; vi < cont.length; vi++) if (cont[vi] === item) return 1;
@@ -624,12 +647,12 @@ function evalExpr(node, env) {
   }
   if (k === "listlit") return node[1].map(function (e) { return evalExpr(e, env); });
   if (k === "stash") {
-    // null prototype so dat '__proto__' stays a plain data key,
-    // jus' like da Python runtime's stash-tings
-    var stash = Object.create(null);
+    // Map keeps key TYPES jus' like da Python dict does - 1 and "1"
+    // stay separate keys, and '__proto__' is jus' another data key
+    var stash = new Map();
     for (var si = 0; si < node[1].length; si += 2) {
       var skey = evalExpr(node[1][si], env);
-      stash[String(skey)] = evalExpr(node[1][si + 1], env);
+      stash.set(skey, evalExpr(node[1][si + 1], env));
     }
     return stash;
   }
@@ -701,10 +724,12 @@ function execOne(s, env) {
   }
   if (k === "put") {
     var lst = evalExpr(s[2], env), idx = evalExpr(s[3], env), val = evalExpr(s[1], env);
-    if (lst !== null && typeof lst === "object" && !Array.isArray(lst)) { lst[String(idx)] = val; return; }
+    if (lst instanceof Map) { lst.set(idx, val); return; }
     if (!Array.isArray(lst)) merr("Mesa put want a list-ting or a stash-ting! Yousa bring " + kindOf(lst) + "!", s[s.length - 1]);
     var pi2 = asInt(idx);
     if (pi2 === null) merr("Mesa put want a whole numba index! Exsceezme!", s[s.length - 1]);
+    if (pi2 < 0) pi2 += lst.length;   // Python-style negative indexing
+    if (pi2 < 0 || pi2 >= lst.length) merr("Mesa put no find dat spot! Da list too short!", s[s.length - 1]);
     lst[pi2] = val;
     return;
   }
@@ -715,10 +740,10 @@ function execOne(s, env) {
     return;
   }
   if (k === "forget") {
-    var fc = evalExpr(s[2], env), fk = String(evalExpr(s[1], env));
-    if (fc === null || typeof fc !== "object" || Array.isArray(fc)) merr("Mesa forget want a stash-ting! Yousa bring " + kindOf(fc) + "!", s[s.length - 1]);
-    if (!Object.prototype.hasOwnProperty.call(fc, fk)) merr("Mesa forget no find dat key '" + fk + "' inda da stash! Exsceezme!", s[s.length - 1]);
-    delete fc[fk];
+    var fc = evalExpr(s[2], env), fk = evalExpr(s[1], env);
+    if (!(fc instanceof Map)) merr("Mesa forget want a stash-ting! Yousa bring " + kindOf(fc) + "!", s[s.length - 1]);
+    if (!fc.has(fk)) merr("Mesa forget no find dat key '" + mfmt(fk) + "' inda da stash! Exsceezme!", s[s.length - 1]);
+    fc.delete(fk);
     return;
   }
   if (k === "callstmt") { callFunc(s[1], s[2].map(function (a) { return evalExpr(a, env); }), s[s.length - 1]); return; }
@@ -757,17 +782,17 @@ function execOne(s, env) {
     }
     if (step === 0) merr("Mesa zoom zoom by zero? Yousa stop!", fl);
     // tick every iteration - even when da body is empty, boss!
-    if (step > 0) { for (var i = from; i <= to; i += step) { tick(fl); env[s[1]] = i; runBody(s[5], env); } }
-    else { for (var j = from; j >= to; j += step) { tick(fl); env[s[1]] = j; runBody(s[5], env); } }
+    if (step > 0) { for (var i = from; i <= to; i += step) { tick(fl); env[s[1]] = i; try { runBody(s[5], env); } catch (e) { if (e.mesaBreak) break; if (e.mesaContinue) continue; throw e; } } }
+    else { for (var j = from; j >= to; j += step) { tick(fl); env[s[1]] = j; try { runBody(s[5], env); } catch (e) { if (e.mesaBreak) break; if (e.mesaContinue) continue; throw e; } } }
     return;
   }
   if (k === "foreach") {
     var lst = evalExpr(s[2], env);
     var items;
-    if (Array.isArray(lst)) items = lst;
-    else if (lst !== null && typeof lst === "object") items = Object.keys(lst);
+    if (lst instanceof Map) items = Array.from(lst.keys());
+    else if (Array.isArray(lst)) items = lst;
     else merr("Mesa zoom zoom in want a list-ting or a stash-ting! Yousa bring " + kindOf(lst) + "!", s[s.length - 1]);
-    for (var ii = 0; ii < items.length; ii++) { env[s[1]] = items[ii]; runBody(s[3], env); }
+    for (var ii = 0; ii < items.length; ii++) { env[s[1]] = items[ii]; try { runBody(s[3], env); } catch (e) { if (e.mesaBreak) break; if (e.mesaContinue) continue; throw e; } }
     return;
   }
   merr("Mesa no understand dat utterance!", s[s.length - 1]);
@@ -783,7 +808,7 @@ function runBody(body, env) {
 
 /* ------------------------------------------------------------ da pipeline */
 function compile(src) {
-  var toks = mergePhrases(tokenize(src));
+  var toks = mergePhrases(tokenize(stripComments(src)));
   var parser = new Parser(toks);
   var stmts = parser.parseProgram();
   /* hoist funcdefs like da real interpreter does */
