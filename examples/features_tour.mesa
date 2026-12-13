@@ -1,0 +1,85 @@
+da podrace ============================================================
+da podrace  Da MEESA 2.0 Feature Tour
+da podrace
+da podrace  Every 2.0 ting in one program: functions, lists, booleans,
+da podrace  floor div, break/continue, elseif sugar, file utterances.
+da podrace  Run da sacred tests wiv:  python run_tests.py
+da podrace ============================================================
+
+da podrace --- functions: 'Mesa mek a fella' ---
+da podrace: a fella wiv parameters, a return, and recursion
+
+Mesa mek a fella jarjar wiv wesa binks
+    Mesa mek dis Mesa add wesa binks
+Mesa finish
+
+Mesa mek a fella dooting wiv fella
+    Mesa tink fella less den 2
+        Mesa mek dis 1
+    Mesa finish
+    Mesa keep Mesa take away fella 1 in wesa
+    Mesa mek dis Mesa mek lots fella Mesa call dooting wesa
+Mesa finish
+
+Mesa say Mesa call jarjar 20 22
+Mesa say Mesa call dooting 6
+
+da podrace --- lists: make, len, grab, push, put ---
+
+Mesa keep Mesa mek a list of 3 "otop" "otomo" "oga" in tings
+Mesa say Mesa how many tings tings
+Mesa say Mesa grab 1 from tings
+Mesa push "boss" in tings
+Mesa put "Massa" in tings at 0
+Mesa say Mesa join tings
+
+da podrace --- booleans: 'Mesa and den', 'Mesa or den', 'Mesa no' ---
+
+Mesa keep 7 in wesa
+Mesa tink wesa more den 5 Mesa and den wesa less den 10
+    Mesa say "wesa sit pretty inda da range"
+Mesa finish
+Mesa tink Mesa no wesa de same as 7
+    Mesa say "dis never happen"
+Mesa finish
+
+da podrace --- math helpers: floor div, pow, abs ---
+
+Mesa say Mesa split clean 17 5
+Mesa say Mesa mek big 3 4
+Mesa say Mesa make right -9
+
+da podrace --- loop control: 'by' step, 'Mesa go on', 'Mesa stop' ---
+
+Mesa keep 0 in dings
+Mesa zoom zoom binks from 20 to 0 by Mesa take away 0 5
+    Mesa keep Mesa add dings binks in dings
+Mesa finish
+Mesa say dings
+
+da podrace --- elseif sugar: 'Mesa else tink' + final 'Mesa or else' ---
+
+Mesa keep 3 in wesa
+Mesa tink wesa de same as 1
+    Mesa say "king"
+Mesa or else
+    Mesa else tink wesa de same as 2
+        Mesa say "queen"
+    Mesa else tink wesa de same as 3
+        Mesa say "padme"
+Mesa or else
+    Mesa say "somegunda else"
+Mesa finish
+
+da podrace --- 'Mesa sure dat' (assert) ---
+
+Mesa sure dat Mesa take away 7 7 de same as 0
+Mesa say "da universe still consistent"
+
+da podrace --- file utterances: write + hear from ---
+
+Mesa keep Mesa join "Mesa tink dis program zoom zoom!" in tings
+Mesa write tings to "tour_output.txt"
+Mesa hear from "examples/tour_lib.mesa"
+
+da podrace END TOUR

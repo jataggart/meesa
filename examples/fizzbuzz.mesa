@@ -1,0 +1,16 @@
+Da podrace... FizzBuzz, da classic Gungan challenge
+Mesa zoom zoom Zoom from 1 to 15
+    Mesa tink Mesa leftover Zoom 15 de same as 0
+        Mesa say "FizzBuzz"
+    Mesa or else
+        Mesa tink Mesa leftover Zoom 3 de same as 0
+            Mesa say "Fizz"
+        Mesa or else
+            Mesa tink Mesa leftover Zoom 5 de same as 0
+                Mesa say "Buzz"
+            Mesa or else
+                Mesa say Zoom
+        Mesa finish
+        Mesa finish
+    Mesa finish
+Mesa finish

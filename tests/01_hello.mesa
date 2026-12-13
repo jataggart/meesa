@@ -1,0 +1,6 @@
+da podrace: basics - say, keep, arithmetic, join
+Mesa say "Hello World!"
+Mesa keep 3 in wesa
+Mesa keep Mesa add wesa 4 in binks
+Mesa say binks
+Mesa say Mesa join "sa-woom" " " "!"

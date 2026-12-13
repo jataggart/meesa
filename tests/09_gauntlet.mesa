@@ -1,0 +1,106 @@
+da podrace: da 2.0 feature gauntlet
+da podrace ------------------------------------------------
+
+Mesa mek a fella jarjar wiv wesa binks
+    Mesa mek dis Mesa add wesa binks
+Mesa finish
+
+Mesa mek a fella dooting wiv fella
+    Mesa tink fella less den 2
+        Mesa mek dis 1
+    Mesa finish
+    Mesa keep Mesa take away fella 1 in wesa
+    Mesa mek dis Mesa mek lots fella Mesa call dooting wesa
+Mesa finish
+
+da podrace --- functions, recursion ---
+Mesa keep 5 in wesa
+Mesa keep 7 in binks
+Mesa say Mesa call jarjar wesa binks
+Mesa keep 5 in dings
+Mesa say Mesa call dooting dings
+
+da podrace --- lists ---
+Mesa keep Mesa mek a list of 3 "one" "two" "tree" in tings
+Mesa say Mesa how many tings tings
+Mesa say Mesa grab 0 from tings
+Mesa push "four" in tings
+Mesa say Mesa how many tings tings
+Mesa put "FOUR" in tings at 3
+Mesa say Mesa grab 3 from tings
+
+da podrace --- numeric lists + sum ---
+Mesa keep Mesa mek a list of 4 10 20 30 40 in dings
+Mesa keep 0 in wesa
+Mesa zoom zoom fella from 0 to 3
+    Mesa keep Mesa add wesa Mesa grab fella from dings in wesa
+Mesa finish
+Mesa say wesa
+
+da podrace --- booleans ---
+Mesa tink wesa more den 5 Mesa and den binks more den 6
+    Mesa say "booleans good"
+Mesa finish
+Mesa tink Mesa no 1 more den 2
+    Mesa say "NOT works"
+Mesa finish
+Mesa tink wesa less den 0 Mesa or den binks more den 6
+    Mesa say "OR works"
+Mesa finish
+
+da podrace --- floor div, pow, abs ---
+Mesa say Mesa split clean 17 5
+Mesa say Mesa split clean -17 5
+Mesa say Mesa mek big 2 10
+Mesa say Mesa make right -42
+
+da podrace --- numba conversion ---
+Mesa keep Mesa mek numba "314" in zoom
+Mesa say Mesa add zoom 0
+
+da podrace --- counted loop w/ step ---
+Mesa keep 0 in wesa
+Mesa zoom zoom binks from 10 to 1 by Mesa take away 0 3
+    Mesa keep Mesa add wesa binks in wesa
+Mesa finish
+Mesa say wesa
+
+da podrace --- break and continue ---
+Mesa keep Mesa mek a list of 0 in tings
+Mesa zoom zoom fella from 0 to 9
+    Mesa tink Mesa leftover fella 2
+        Mesa go on
+    Mesa finish
+    Mesa tink fella more den 6
+        Mesa stop
+    Mesa finish
+    Mesa push fella in tings
+Mesa finish
+Mesa say Mesa how many tings tings
+
+da podrace --- elseif chain ---
+Mesa keep 7 in wesa
+Mesa tink wesa de same as 1
+    Mesa say "one"
+Mesa or else
+    Mesa else tink wesa de same as 2
+        Mesa say "two"
+    Mesa else tink wesa more den 5
+        Mesa say "big numba"
+Mesa or else
+    Mesa say "medium"
+Mesa finish
+
+da podrace --- assert ---
+Mesa sure dat Mesa add 1 1 de same as 2
+Mesa say "assert passed, da universe still good"
+
+da podrace --- join variadic + file write ---
+Mesa keep Mesa join "sa-woom" " " "da" " " "gungans" in wesa
+Mesa say wesa
+Mesa write wesa to "tests/out_gauntlet.txt"
+
+da podrace --- include ---
+Mesa hear from "tests/lib_gauntlet.mesa"
+
+da podrace END GAUNTLET

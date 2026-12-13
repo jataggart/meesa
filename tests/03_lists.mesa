@@ -1,0 +1,18 @@
+da podrace: lists - literal, len, grab, put, push
+Mesa keep Mesa mek a list of 3 "one" "two" "tree" in tings
+Mesa say Mesa how many tings tings
+Mesa say Mesa grab 0 from tings
+Mesa push "four" in tings
+Mesa say Mesa how many tings tings
+Mesa put "FOUR" in tings at 3
+Mesa say Mesa grab 3 from tings
+
+Mesa keep Mesa mek a list of 4 10 20 30 40 in dings
+Mesa keep 0 in wesa
+Mesa zoom zoom fella from 0 to 3
+    Mesa keep Mesa add wesa Mesa grab fella from dings in wesa
+Mesa finish
+Mesa say wesa
+
+Mesa keep Mesa mek a list of 0 in binks
+Mesa say Mesa how many tings binks

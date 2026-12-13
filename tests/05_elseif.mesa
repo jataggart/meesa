@@ -1,0 +1,22 @@
+da podrace: elseif sugar + final default
+Mesa keep 7 in wesa
+Mesa tink wesa de same as 1
+    Mesa say "one"
+Mesa or else
+    Mesa else tink wesa de same as 2
+        Mesa say "two"
+    Mesa else tink wesa more den 5
+        Mesa say "big"
+Mesa or else
+    Mesa say "medium"
+Mesa finish
+
+Mesa keep 1 in binks
+Mesa tink binks de same as 1
+    Mesa say "one again"
+Mesa or else
+    Mesa else tink binks de same as 2
+        Mesa say "two again"
+Mesa or else
+    Mesa say "medium again"
+Mesa finish

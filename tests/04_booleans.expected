@@ -1,0 +1,4 @@
+and: true
+or: true
+not: true
+not zero truthy

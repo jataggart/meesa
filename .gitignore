@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+unsloth-tmp/
+examples.7z
+tests/out_*.txt

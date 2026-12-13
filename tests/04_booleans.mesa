@@ -1,0 +1,21 @@
+da podrace: booleans - and, or, not, truthiness
+Mesa keep 7 in wesa
+Mesa keep 3 in binks
+Mesa tink wesa more den 5 Mesa and den binks more den 2
+    Mesa say "and: true"
+Mesa finish
+Mesa tink wesa more den 100 Mesa and den binks more den 2
+    Mesa say "and: false"
+Mesa finish
+Mesa tink wesa less den 0 Mesa or den binks more den 2
+    Mesa say "or: true"
+Mesa finish
+Mesa tink Mesa no wesa more den 100
+    Mesa say "not: true"
+Mesa finish
+Mesa tink 0
+    Mesa say "zero falsy"
+Mesa finish
+Mesa tink Mesa no 0
+    Mesa say "not zero truthy"
+Mesa finish

@@ -1,0 +1,29 @@
+da podrace ============================================================
+da podrace  DA COUNTER MACHINE - Minsky register machine, MEESA flavor
+da podrace
+da podrace  A 2-counter Minsky machine runs directly in MEESA:
+da podrace    counter  = numba variable (unbounded! no limit!)
+da podrace    INC r    = Mesa keep Mesa add r 1 in r
+da podrace    DEC r    = Mesa keep Mesa take away r 1 in r
+da podrace    JZ/loop  = Mesa keep mek dis happen / Mesa tink
+da podrace  Since 2-counter machines are Turing-complete, and MEESA IS
+da podrace  one, meesa say: da language complete.  Zoom zoom.
+da podrace ============================================================
+
+da podrace --- Part 1: factorial of 10 (two counters: otoh = n, dings = acc)
+Mesa keep 10 in otoh
+Mesa keep 1 in dings
+Mesa keep mek dis happen otoh more den 0
+    Mesa keep Mesa mek lots dings otoh in dings
+    Mesa keep Mesa take away otoh 1 in otoh
+Mesa finish
+Mesa say Mesa join "10 tings mek lots = " dings
+
+da podrace --- Part 2: unbounded search (mu-recursion).
+da podrace  Find da smallest numba whose square more den 1 trillion.
+da podrace  A plain while loop = unbounded search.  Dat is da power.
+Mesa keep 1 in wesa
+Mesa keep mek dis happen Mesa mek lots wesa wesa less den or de same as 1000000000000
+    Mesa keep Mesa add wesa 1 in wesa
+Mesa finish
+Mesa say Mesa join "Da smallest numba whose square more den 1 trillion: " wesa

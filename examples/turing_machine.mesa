@@ -1,0 +1,69 @@
+da podrace ============================================================
+da podrace  DA TURING MACHINE - meesa run one for real!
+da podrace
+da podrace  A Turing machine, implemented in pure MEESA:
+da podrace    - zoom  = da tape (da whole tape is ONE numba; each decimal
+da podrace      digit is one tape cell; cell i has weight 10^i)
+da podrace    - wesa  = da head power (10^head; head sits at the digit
+da podrace      of weight wesa)
+da podrace    - binks = da state (0 = still computing, 1 = halted)
+da podrace    - dings = da symbol currently under da head
+da podrace
+da podrace  Da sacred machine: ADD ONE, da Gungan way.
+da podrace  Transition table (state 0 only - state 1 is da halt state):
+da podrace    read symbol s under da head:
+da podrace      s = 9  -> write 0, move head up,  stay in state 0
+da podrace      s != 9 -> write s+1,               halt
+da podrace  Da head moves UP (toward more-significant cells, wesa mek
+da podrace  lots 10) as carry propagates - exactly like da human way of
+da podrace  adding.  Da tape is infinite: cells above da most-significant
+da podrace  digit are simply 0, and da head never falls off.
+da podrace ============================================================
+
+Mesa keep 199 in zoom
+Mesa keep 1 in wesa
+Mesa keep 0 in binks
+
+Mesa say Mesa join "Da tape start wiv " zoom " and da head sit at wesa " wesa
+
+da podrace --- DA MACHINE LOOP: run while not halted ---
+Mesa keep mek dis happen binks de same as 0
+    da podrace read da symbol under da head
+    Mesa keep Mesa leftover Mesa split zoom wesa 10 in dings
+
+    Mesa tink dings de same as 9
+        da podrace write 0 over da 9: remove 9*wesa, put 0
+        Mesa keep Mesa take away zoom Mesa mek lots 9 wesa in zoom
+        da podrace move head up to da next more-significant cell
+        Mesa keep Mesa mek lots wesa 10 in wesa
+    Mesa or else
+        da podrace write s+1 and halt: adding 1 at weight wesa
+        Mesa keep Mesa add zoom wesa in zoom
+        Mesa keep 1 in binks
+    Mesa finish
+Mesa finish
+da podrace --- DA MACHINE HALTED ---
+
+Mesa say Mesa join "Mesa tink 199 become " zoom " ! Da Gungan carry da one!"
+
+da podrace ============================================================
+da podrace  Da same sacred machine, different numba.  Da machine no
+da podrace  change - only da tape.  Reset da world and run again.
+da podrace ============================================================
+
+Mesa keep 999 in zoom
+Mesa keep 1 in wesa
+Mesa keep 0 in binks
+
+Mesa keep mek dis happen binks de same as 0
+    Mesa keep Mesa leftover Mesa split zoom wesa 10 in dings
+    Mesa tink dings de same as 9
+        Mesa keep Mesa take away zoom Mesa mek lots 9 wesa in zoom
+        Mesa keep Mesa mek lots wesa 10 in wesa
+    Mesa or else
+        Mesa keep Mesa add zoom wesa in zoom
+        Mesa keep 1 in binks
+    Mesa finish
+Mesa finish
+
+Mesa say Mesa join "Nine-nine-nine plus one is " zoom " - da carry go all da way!"

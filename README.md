@@ -1,0 +1,496 @@
+# MEESA
+
+## Da Gungan Programming Language
+
+> "Mesa jarjar jarjar meesa!" - da programming language where **every single
+> syntax token** is a Jar Jar Binks quote or an in-voice pseudo-quote.
+
+MEESA is a small, actually-runnable imperative language built entirely out of
+Jar Jar Binks dialogue. Variables, conditionals, loops, arithmetic, functions,
+lists, booleans, input and output - all spoken in Gungan.
+
+**MEESA 2.0** adds da big tings: functions with recursion, lists, boolean
+operators, a REPL, a test suite, and file utterances.
+
+```
+Da podrace, where da podrace... comments look like dis
+Mesa say "Hello World!"
+```
+
+Output:
+
+```
+Hello World!
+```
+
+---
+
+## Da Purity Contract
+
+MEESA enforces **100% token purity**:
+
+- **Every keyword, operator, and structural word** is a Jar Jar Binks quote
+  (real, meme, or in-voice filler).
+- **No symbols. Ever.** No `()`, no `{}`, no `;`, no `+`. If it isn't in da
+  corpus, mesa no understand it.
+- **Data passes through**: string literals (`"..."`) and numbas (`123`) are
+  *data*, not syntax - dat is da part of da program dat Jar Jar is translating
+  for you.
+- **Variable names** must be Gungan names (see below). No foreign words.
+
+## Quick Start
+
+Requires only Python 3 (no dependencies).
+
+```
+python meesa.py examples/hello_world.mesa   run a program
+python meesa.py                             da Gungan REPL
+python meesa.py --check FILE                parse-check only (lint)
+python meesa.py --trace FILE                run wiv full error dump
+python meesa.py --version                   show da version
+python run_tests.py                         run da test suite
+```
+
+Da REPL keeps da energy going - blocks keep going until you say `Mesa finish`:
+
+```
+Mesa jarjar jarjar meesa!  Da Gungan REPL.
+Mesa tink: Mesa keep 5 in wesa
+Mesa tink: Mesa say Mesa mek lots wesa wesa
+25
+```
+
+---
+
+## Da Sacred Utterances
+
+Tier legend:
+
+- **[Q]** - quote from Star Wars / Jar Jar memes (lightly paraphrased; da
+  canonical subtitle spellings vary)
+- **[U]** - word/phrase he uses throughout da films
+- **[P]** - in-voice pseudo-quote (invented filler dat sounds like him)
+
+### Statements
+
+| Utterance | Means | Tier |
+|---|---|---|
+| `Mesa say X` | print X | [P] |
+| `Mesa keep X in Y` | assign X to Y | [P] |
+| `Mesa hear Y` | read a line from input into Y | [P] |
+| `Mesa tink C ... Mesa finish` | if C ... | [P] |
+| `Mesa or else ... Mesa finish` | else ... | [P] |
+| `Mesa else tink C ...` | else-if (2.0), inside `Mesa or else` | [P] |
+| `Mesa keep mek dis happen C ... Mesa finish` | while C ... | [P] |
+| `Mesa zoom zoom N from A to B ... Mesa finish` | for N = A to B (inclusive) ... | [Q]+[P] |
+| `Mesa zoom zoom N from A to B by S ...` | counted loop w/ step (2.0) | [Q]+[P] |
+| `Mesa stop` | break out of da loop (2.0) | [P] |
+| `Mesa go on` | continue to next iteration (2.0) | [P] |
+| `Mesa mek a fella name wiv p1 p2 ... Mesa finish` | define function (2.0) | [P] |
+| `Mesa mek dis X` | return X from function (2.0) | [P] |
+| `Mesa call name a b ...` | call function (2.0) | [P] |
+| `Mesa sure dat C` | assert C is truthy (2.0) | [P] |
+| `Mesa hear from "file.mesa"` | run another file (2.0) | [P] |
+| `Mesa write X to "file"` | write X to a file (2.0) | [P] |
+| `Mesa finish` | end of current block | [P] |
+| `Da podrace ...` | comment (whole line) | [Q] |
+
+### Arithmetic - verb first!
+
+In MEESA, Mesa do da verb before da tings: `Mesa add 1 2` means `1 + 2`.
+There are no parentheses (no symbols!), so prefix form removes da need for
+operator-precedence rules entirely - nest verb-phrases to nest operations.
+
+| Utterance | Means | Tier |
+|---|---|---|
+| `Mesa add A B` | A + B | [P] |
+| `Mesa take away A B` | A - B | [P] |
+| `Mesa mek lots A B` | A x B | [P] |
+| `Mesa split A B` | A / B (float) | [P] |
+| `Mesa split clean A B` | A // B (floor div, 2.0) | [P] |
+| `Mesa leftover A B` | A mod B | [P] |
+| `Mesa mek big A B` | A ** B (2.0) | [P] |
+| `Mesa make right X` | abs(X) (2.0) | [P] |
+| `Mesa how many tings X` | len(X) - strings & lists (2.0) | [P] |
+| `Mesa join A B C ...` | join tings as one string (variadic!) | [P] |
+| `Mesa mek numba X` | string -> numba (2.0) | [P] |
+| `Mesa pick numba A to B` | random int A..B (2.0) | [Q]+[P] |
+
+### Comparisons
+
+| Utterance | Means | Tier |
+|---|---|---|
+| `A de same as B` | A == B | [P]/[U] |
+| `A no de same as B` | A != B | [P] |
+| `A less den B` | A < B | [P]/[U] |
+| `A more den B` | A > B | [P] |
+| `A less den or de same as B` | A <= B | [P] |
+| `A more den or de same as B` | A >= B | [P] |
+
+Comparisons evaluate to `1` (true) or `0` (false).
+
+### Booleans (2.0)
+
+| Utterance | Means | Tier |
+|---|---|---|
+| `A Mesa and den B` | A and B (lazy) | [P] |
+| `A Mesa or den B` | A or B (lazy) | [P] |
+| `Mesa no X` | not X | [P] |
+
+`0` and empty string/list are falsy; ev'ything else truthy.
+
+### Lists (2.0)
+
+| Utterance | Means | Tier |
+|---|---|---|
+| `Mesa mek a list of N a b c ...` | list of N tings | [P] |
+| `Mesa grab I from L` | L[I] (read) | [P] |
+| `Mesa put V in L at I` | L[I] = V | [P] |
+| `Mesa push V in L` | L.append(V) | [P] |
+| `Mesa how many tings L` | len(L) | [P] |
+
+### Functions (2.0)
+
+| Utterance | Means | Tier |
+|---|---|---|
+| `Mesa mek a fella name wiv a b` | def name(a, b) | [P] |
+| `Mesa mek dis X` | return X | [P] |
+| `Mesa call name a b` | name(a, b) | [P] |
+
+Functions live at da top level only. Call arguments are **atoms** - numbas,
+strings, or names - on da same line as `Mesa call`; to pass a computed ting,
+keep it in a variable first (da Gungan way). Recursion works: see
+`tests/08_fib.mesa`.
+
+### Grammar particles
+
+`in`, `to`, `from` - ordinary words Jar Jar uses inda da films [U]. Dat is da
+entire English skeleton of da language.
+
+---
+
+## Da Gungan Names
+
+Variable names must come from dis list (case doesn't matter - da Gungans no do
+case):
+
+`Yousa, Wesa, Zoom, Binks, Gungan, Gunga, Otoh, Dooting, Jar, Jarjar, Fella,
+Dings, Tings, Watto, Masa, Boss, King, Queen, Padme, Naboo`
+
+Want more? Extend `NAMEABLE` inda `meesa.py` - da Gungans are generous.
+
+---
+
+## Language Tour
+
+### Comments
+
+A line dat starts wiv `Da podrace` is a comment. Da Gungans ramble; da
+interpreter no.
+
+### Variables & assignment
+
+```
+Mesa keep "Mesa" in Yousa
+Mesa keep 42 in Binks
+```
+
+### Numbas & string-tings
+
+Numbas are integers or floats. Strings use `"..."`, wiv `\"` and `\\` escapes.
+Dat is all da data dat is no syntax, so it passes through untranslated - even
+Jar Jar gotta say "Hello World!" sometimes.
+
+### Arithmetic (da Gungan way)
+
+Verb first, den two tings:
+
+```
+Mesa say Mesa add 1 2          -> 3
+Mesa say Mesa take away 10 3   -> 7
+Mesa say Mesa mek lots 6 7     -> 42
+Mesa say Mesa leftover 10 3    -> 1
+```
+
+Want a different order? Nest verb-phrases, or use a temporary variable - one
+ting at a time, dat is da Gungan way:
+
+```
+Mesa say Mesa add 1 Mesa mek lots 2 3   -> 7    (1 + (2*3))
+Mesa say Mesa mek lots Mesa add 2 3 4   -> 20   ((2+3)*4)
+```
+
+### Conditionals
+
+```
+Mesa tink Mesa leftover Zoom 3 de same as 0
+    Mesa say "Fizz"
+Mesa or else
+    Mesa say "Buzz"
+Mesa finish
+```
+
+### Loops
+
+Counted loop (`Mesa zoom zoom` - after da podrace):
+
+```
+Mesa zoom zoom Zoom from 1 to 5
+    Mesa say Zoom
+Mesa finish
+```
+
+While loop:
+
+```
+Mesa keep 5 in Fella
+Mesa keep mek dis happen Fella more den 0
+    Mesa say Fella
+    Mesa keep Mesa take away Fella 1 in Fella
+Mesa finish
+```
+
+### Input & Output Files (2.0)
+
+```
+Mesa hear Yousa
+```
+
+Reads one line from stdin into `Yousa`. (If input is done, mesa get an empty
+string - Gungans no ask twice.)
+
+```
+Mesa write "Sa-woom!" to "otoh_greeting.txt"
+Mesa hear from "other_program.mesa"
+```
+
+`Mesa hear from` runs another .mesa file right there (its `Mesa mek a fella`
+definitions join da program too). Paths are relative to where you run meesa
+from.
+
+### Functions (2.0)
+
+```
+Mesa mek a fella jarjar wiv fella
+    Mesa tink fella less den 2
+        Mesa mek dis fella
+    Mesa finish
+    Mesa mek dis Mesa add fella 1
+Mesa finish
+
+Mesa keep 5 in dings
+Mesa say Mesa call jarjar dings
+```
+
+Function names are single Gungan names. Arguments are atoms on da same line -
+for computed arguments, keep dem in a variable first. Recursion works:
+`tests/08_fib.mesa` is da classic.
+
+### Lists (2.0)
+
+```
+Mesa keep Mesa mek a list of 3 "one" "two" "tree" in tings
+Mesa say Mesa how many tings tings      -> 3
+Mesa say Mesa grab 1 from tings         -> two
+Mesa push "four" in tings
+Mesa put "FOUR" in tings at 1
+```
+
+### Booleans & loop control (2.0)
+
+```
+Mesa tink wesa more den 5 Mesa and den binks more den 0
+    Mesa say "booleans good"
+Mesa finish
+
+Mesa zoom zoom fella from 0 to 20 by 2
+    Mesa tink Mesa leftover fella 3
+        Mesa go on          <- skip dis round
+    Mesa finish
+    Mesa tink fella more den 10
+        Mesa stop           <- leave da loop
+    Mesa finish
+```
+
+### Else-if chains (2.0)
+
+```
+Mesa tink wesa de same as 1
+    Mesa say "one"
+Mesa or else
+    Mesa else tink wesa de same as 2
+        Mesa say "two"
+    Mesa else tink wesa more den 5
+        Mesa say "big numba"
+Mesa or else
+    Mesa say "default branch"
+Mesa finish
+```
+
+Old-school nested `Mesa tink` / `Mesa or else` still works too - da sugar is
+just faster to say.
+
+### Da Gungan Way - design notes
+
+- **One statement per line.** Indentation is cosmetic; blocks are closed by
+  `Mesa finish`.
+- **Case doesn't matter.** `MESA SAY` = `mesa say`.
+- **No symbols.** MEESA is 100% Jar Jar.
+- **Prefix arithmetic.** Verb first, no precedence rules to learn.
+- **Gungan names only** for variables.
+
+---
+
+## Error Messages
+
+Mesa speak Gungan even when ting go wrong - wiv da line number and da
+offending source line, cause dat help:
+
+```
+MesaError: line 7: Mesa tink dat no numba! string-ting no good for dat!
+  da line: Mesa say Mesa add "sa-woom" 1
+```
+
+| Message | Means |
+|---|---|
+| `Mesa no understand dis!` | syntax error |
+| `Mesa no know da name 'X'!` | X no a Gungan name, or unknown variable |
+| `Mesa no can split by zero! Yousa bad!` | division by zero |
+| `Mesa no find da 'Mesa finish'!` | unclosed block |
+| `Mesa tink dat no numba!` | arithmetic on a string |
+| `Mesa no can compare numba to string-ting!` | mixed-type ordering |
+| `Inside da included file 'X': ...` | error in a `Mesa hear from` file |
+
+Want even more? Run wiv `--trace` for da full Python traceback and da parsed
+AST dump.
+
+---
+
+## Sample Programs
+
+| File | What it does |
+|---|---|
+| `examples/hello_world.mesa` | da classic |
+| `examples/arithmetic.mesa` | numba ting showcase |
+| `examples/countdown.mesa` | while-loop countdown |
+| `examples/fizzbuzz.mesa` | da classic challenge |
+| `examples/fibonacci.mesa` | da first 10 Fibonacci numbas |
+| `examples/talk.mesa` | converse wiv da Gungans (uses input) |
+| `examples/turing_machine.mesa` | a real Turing machine, runnin' in MEESA |
+| `examples/counter_machine.mesa` | Minsky counter machine + unbounded search |
+| `examples/features_tour.mesa` | da whole 2.0 feature tour |
+
+Run any of dem wiv:
+
+```
+python meesa.py examples/hello_world.mesa
+```
+
+### Da Test Suite (2.0)
+
+`tests/` hold .mesa cases wiv `.expected` outputs; `run_tests.py` runs dem
+all plus a smoke check of every example:
+
+```
+python run_tests.py
+PASS  01_hello.mesa
+...
+17/17 passed - zoom zoom!
+```
+
+---
+
+## Da Turing-Complete Proof
+
+Yousa ask how meesa know MEESA complete?  Mesa tink: dis language
+contain a machine dat no machine can beat.
+
+### Da Ingredients
+
+| Turing-complete ingredient | Da MEESA utterance |
+|---|---|
+| Unbounded counters | numba variables (arbitrary-precision - no limit!) |
+| Increment a counter | `Mesa keep Mesa add r 1 in r` |
+| Decrement a counter | `Mesa keep Mesa take away r 1 in r` |
+| Test for zero | `r de same as 0` |
+| Branching | `Mesa tink` / `Mesa or else` |
+| Unbounded iteration | `Mesa keep mek dis happen` ... `Mesa finish` |
+
+### Da Theorem
+
+**MEESA is Turing-complete.**
+
+Proof (constructive, three steps):
+
+1. **Any Turing machine compiles to a 2-counter Minsky machine.**
+   Standard result (Minsky, 1961): two unbounded counters plus
+   zero-testing and conditional jumps can simulate any TM - da tape
+   gets encoded into da counters, da control state into da instruction
+   sequence.
+
+2. **Any Minsky machine compiles to MEESA.**  Given a machine with
+   instructions I_1 ... I_m, generate this MEESA program:
+   - each counter `c` becomes a MEESA numba variable (unbounded numbas
+     = unbounded counters)
+   - `INC c` becomes `Mesa keep Mesa add c 1 in c`
+   - `DEC c` becomes `Mesa keep Mesa take away c 1 in c`
+   - control flow: a program-counter variable `binks`, an outer loop
+     `Mesa keep mek dis happen binks more den 0` (run until HALT), and
+     inside it a dispatch chain of nested `Mesa tink binks de same as K`
+     arms - one arm per instruction - where each arm performs that
+     instruction's counter updates and sets `binks` to the next
+     instruction number (zero-test arms branch on `c de same as 0`).
+
+   Because da machine is finite, da dispatch chain is finite MEESA
+   text.  Because da counters are unbounded, da loop may run for
+   arbitrarily many steps.
+
+3. **Therefore any TM computation can be reproduced by some finite
+   MEESA program** that runs it for unbounded time on unbounded data.
+   Steps 1 + 2 give the translation.  Q.E.D. - da Gungan prove am!
+
+### Da Honest Fine Print
+
+- Unbounded numbas are essential.  Fixed-width integers would make
+  MEESA only as powerful as a finite automaton wiv a big alphabet -
+  no good.  MEESA numbas grow like da Gungans' excuses: forever.
+- `Mesa split` yields floats; keep numbas under 2^53 for exactness.
+  (Da proof itself needs only add, take away, mek lots, and
+  comparisons - all exact integers.)
+
+### Da Empirical Evidence (no faith required)
+
+- `examples/turing_machine.mesa` - a real Turing machine running in
+  MEESA: da tape is ONE unbounded integer (each decimal digit one
+  cell), da head position is a power-of-10 variable `wesa`, and da
+  states are 0 (computing) / 1 (halted).  Da transition table: read
+  symbol s under da head - if s = 9, write 0 and move head up; else
+  write s+1 and halt.  Dat is carry-propagating addition.  Verified
+  live: 199 -> 200, 999 -> 1000, 9 -> 10, 0 -> 1.
+- `examples/counter_machine.mesa` - a Minsky-style counter machine in
+  MEESA: factorial of 10 (= 3628800), plus an unbounded mu-search
+  (smallest numba whose square exceeds 1 trillion = 1000001).
+
+---
+
+## Future utterances (not yet in da language)
+
+2.0 shipped: functions (`Mesa mek a fella` / `Mesa call` / `Mesa mek dis`),
+break / continue (`Mesa stop` / `Mesa go on`), lists, booleans, floor div,
+REPL, test suite, file utterances. Still on da wish list:
+
+- More Gungan names
+- A `Mesa gungan` translator dat phoneticizes output
+- String indexing (`Mesa grab I from string-ting`)
+- `Mesa no` for dat string-ting equality sugar
+
+## Honesty Corner
+
+MEESA is a meme language, no scholarly one. Lines marked **[Q]** are widely
+recognized Jar Jar dialogue (from da films or memes), sometimes lightly
+paraphrased - canonical subtitle spellings vary. Lines marked **[P]** are
+invented filler dat sounds like him, per da design brief ("prioritize real
+quotes but allow reasonable filler"). No Jar Jar was harmed in da making of
+dis language.
+
+Meesa say: happy coding. *Zoom zoom.*
