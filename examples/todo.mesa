@@ -84,9 +84,13 @@ Mesa keep mek dis happen zoom
     Mesa say "1. Look at da list    2. Add a ting    3. Finish a ting"
     Mesa say "4. Delete a ting      5. Save         6. Say goodbye"
     Mesa hear boss
-    Mesa tink boss de same as "1"
-        Mesa call fella_show tings
+    Mesa tink boss de same as ""
+        da podrace --- EOF / empty utterance: no user to talk to, so wave goodbye ---
+        Mesa say "Goodbye, boss! Da Gungans send yousa dere regards - exsceezme!"
+        Mesa keep 0 in zoom
     Mesa or else
+    Mesa else tink boss de same as "1"
+        Mesa call fella_show tings
     Mesa else tink boss de same as "2"
         Mesa say "What ting yousa want to add, boss?"
         Mesa hear dings

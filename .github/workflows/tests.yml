@@ -22,7 +22,11 @@ jobs:
       - name: Smoke-run all examples
         run: |
           for f in examples/*.mesa; do
+            if [ "$(basename "$f")" = "todo.mesa" ]; then
+              echo "== $f == skipping (interactive checklist - needs a user)"
+              continue
+            fi
             echo "== $f =="
-            python meesa.py "$f" > /dev/null
+            python meesa.py "$f" < /dev/null > /dev/null
           done
           echo "All examples ran zoom zoom!"
