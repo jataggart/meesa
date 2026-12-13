@@ -1,0 +1,8 @@
+da podrace --- 24: --gungan runtime phoneticizer [2.4] ---
+da podrace Run wiv: python meesa.py --gungan tests/24_gungan_speak.mesa
+Mesa say "Hello my friend! The work is very good."
+Mesa say "You are the best guy in da galaxy, boss."
+Mesa say "Thanks for all da tings, boss - I will doot for you again!"
+Mesa keep Mesa mek a list of 2 "you" "are" in wesa
+Mesa say wesa
+Mesa say "The very good thing: 42 friends!"

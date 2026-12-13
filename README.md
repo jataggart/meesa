@@ -19,6 +19,9 @@ and editor syntax highlighting.  **MEESA 2.3** brings da text-generation
 ingredients: string escapes (`\n`, `\t`, `\r`), whole-file reads
 (`Mesa hear X from "file"`), and string splitting (`Mesa break apart`) -
 which is how da todo-checklist apps in `examples/` got built.
+**MEESA 2.4** brings stash-tings (key-value dictionaries), dynamic file
+paths, a runtime phoneticizer (`--gungan`), da first `lib/` standard
+library, and a browser playground dat runs MEESA wiv zero installs.
 
 ```
 Da podrace, where da podrace... comments look like dis
@@ -109,7 +112,7 @@ Tier legend:
 | `Mesa write X to "file"` | write X to a file (2.0) | [P] |
 | `Mesa write X to "file" again` | append instead of overwrite (2.2) | [P] |
 | `Mesa hear da tings in Y` | Y = program args, a list (2.2) | [P] |
-| `Mesa hear Y from "file"` | Y = da whole file, as one string (2.3) | [P] |
+| `Mesa hear Y from "file"` | Y = da whole file, as one string; path can be any expression (2.4) | [P] |
 | `Mesa hear if ... Mesa or else ... Mesa finish` | protect block - on runtime error, run recovery (2.2) | [P] |
 | `Mesa know Y` | 1 if Y is defined (variable or fella), else 0 (2.2) | [P] |
 | `Mesa remember all in "file"` | dump every variable as reloadable source (2.2) | [P] |
@@ -176,6 +179,25 @@ Comparisons evaluate to `1` (true) or `0` (false).
 | `Mesa take at I from L` | remove & return L[I] (2.2) | [P] |
 | `Mesa find X in L` | first index of X in L, or -1 (2.2) | [P] |
 | `Mesa line up L` | sorted copy of L (2.2) | [P] |
+
+### Stash-tings (2.4)
+
+A stash is da key-value dictionary - {king: boss, queen: padme}:
+
+| Utterance | Means | Tier |
+|---|---|---|
+| `Mesa mek a stash` | empty stash | [P] |
+| `Mesa mek a stash wiv K1 V1 K2 V2 ...` | stash wiv pairs | [P] |
+| `Mesa grab K from S` | S[K] - stash key lookup | [P] |
+| `Mesa put V in S at K` | S[K] = V | [P] |
+| `Mesa forget K from S` | remove key K | [P] |
+| `Mesa know K in S` | 1 if K in stash, else 0 | [P] |
+| `Mesa how many tings S` | number of keys | [P] |
+| `Mesa zoom zoom K in S` | for-each over keys | [P] |
+| `Mesa what kind of S` | "stash-ting" | [P] |
+
+Empty stash is falsy (`Mesa tink S` false when empty), same as empty
+list.  Stashes nest: `Mesa grab "king" from Mesa grab "meta" from S`.
 
 ### Functions (2.0)
 
@@ -458,6 +480,52 @@ Mesa finish
 Together, dese three tings make MEESA able to compile tings - which is
 exactly what da todo-checklist apps in `examples/` do (next section).
 
+### 2.4 tings: stash-tings, dynamic paths, --gungan, lib/, playground (2.4)
+
+Stash-tings are da dictionary ting - keys an values, grab/put/forget:
+
+```
+Mesa keep Mesa mek a stash wiv "king" "boss" "queen" "padme" in wesa
+Mesa put "sala" in wesa at "king"
+Mesa say Mesa grab "queen" from wesa      " padme"
+Mesa say Mesa know "king" in wesa         " 1
+Mesa forget "king" from wesa
+Mesa zoom zoom k in wesa
+    Mesa say k
+Mesa finish
+```
+
+`Mesa hear X from PATH` now takes any expression - a Gungan name, a
+join, a stash grab - not just a literal string-ting:
+
+```
+Mesa hear da tings in wesa                  " program args
+Mesa hear Dings from Mesa grab 0 from wesa " da first arg is da path
+```
+
+`--gungan` makes every `Mesa say` come out Gungan-flavored at runtime -
+not source-level like `--phonetic`, but spoken while da program runs:
+
+```
+$ python meesa.py --gungan examples/hello_world.mesa
+Yousaesa mesa fella!
+```
+
+`lib/` ships da first standard library - four modules, namespaced
+includes included:
+
+| Module | Prefix idea | Tings |
+|---|---|---|
+| `lib/gungan_math.mesa` | abs, max, min, gcd, fact, fib, sign, even, clamp, pow, average | numba dooting |
+| `lib/gungan_strings.mesa` | rev, rep, lines, first, last, count, palind | string-ting powers |
+| `lib/gungan_stash.mesa` | keys, vals, merge, has | stash helpers |
+| `lib/gungan_io.mesa` | show (numbered), lines (non-empty file lines) | io helpers |
+
+And `examples/playground_web.mesa` compiles a zero-install browser
+playground (`playground.html`): a MEESA-subset interpreter written in
+JavaScript, wiv live editing, example programs, error reporting, and an
+infinite-loop step guard.  Yousaesa - da Gungans go to da web!
+
 ### Da Gungan Way - design notes
 
 - **One statement per line.** Indentation is cosmetic; blocks are closed by
@@ -567,6 +635,11 @@ AST dump.
 | `examples/features_tour.mesa` | da whole feature tour (2.0 → 2.3) |
 | `examples/todo.mesa` | interactive todo checklist - pure MESA, saves to todo.txt |
 | `examples/todo_web.mesa` | compiles da checklist into a standalone web app (todo_web.html) |
+| `lib/gungan_math.mesa` | standard library: numba dooting (abs/gcd/fib/pow/...) |
+| `lib/gungan_strings.mesa` | standard library: string-ting powers (rev/rep/palind/...) |
+| `lib/gungan_stash.mesa` | standard library: stash helpers (keys/vals/merge/has) |
+| `lib/gungan_io.mesa` | standard library: io helpers (show/lines) |
+| `examples/playground_web.mesa` | compiles da browser playground (playground.html) |
 
 Run any of dem wiv:
 
@@ -675,12 +748,16 @@ namespaced includes (`as PREFIX`), `Mesa know`, append writes,
 `Mesa remember all in`, REPL history, `--lint`, `--phonetic`, and editor
 highlighting.  2.3 shipped: string escapes (`\n` `\t` `\r` `\"` `\\`),
 whole-file reads (`Mesa hear Y from "file"`), and string splitting
-(`Mesa break apart S by SEP`).  Still on da wish list:
+(`Mesa break apart S by SEP`).  2.4 shipped: stash-tings (dictionaries -
+`Mesa mek a stash`, grab/put/forget/know-in, foreach over keys), dynamic
+file paths (`Mesa hear X from ANY-EXPRESSION`), `--gungan` runtime
+phoneticizer, da first `lib/` standard library, da browser playground
+(`examples/playground_web.mesa`), and a faster interpreter core (fast
+numeric dispatch, sentinel env lookups).  Still on da wish list:
 
-- A `lib/` standard library of reusable Gungan utterances
 - Unused-variable detection beyond --lint
-- Runtime phoneticizer - make every `Mesa say` come out Gungan-flavored
-- A faster interpreter core (da counter machine is cute, but slow on big loops)
+- More standard library tings (string case, math roots, date-tings?)
+- Web playground: debugging step-through, local-storage save slots
 
 ## Honesty Corner
 

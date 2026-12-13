@@ -1,0 +1,36 @@
+da podrace --- 25: lib/ standard library [2.4] ---
+Mesa hear from "lib/gungan_math.mesa" as wesa
+Mesa say Mesa call wesa_king_abs -3
+Mesa say Mesa call wesa_king_max 7 12
+Mesa say Mesa call wesa_king_min 7 12
+Mesa say Mesa call wesa_king_gcd 12 18
+Mesa say Mesa call wesa_king_fact 5
+Mesa say Mesa call wesa_king_fib 10
+Mesa say Mesa call wesa_king_sign -4
+Mesa say Mesa call wesa_king_even 6
+Mesa say Mesa call wesa_king_clamp 99 1 10
+Mesa say Mesa call wesa_king_pow 2 8
+Mesa say Mesa call wesa_king_average 3 8
+Mesa hear from "lib/gungan_strings.mesa" as otoh
+Mesa say Mesa call otoh_queen_rev "dooting"
+Mesa say Mesa call otoh_queen_rep "sa-" 3
+Mesa say Mesa call otoh_queen_first "Naboo"
+Mesa say Mesa call otoh_queen_last "Naboo"
+Mesa say Mesa call otoh_queen_count "sa-woom sa-woom" "o"
+Mesa say Mesa call otoh_queen_palind "noon"
+Mesa say Mesa call otoh_queen_palind "sa-woom"
+Mesa say Mesa call otoh_queen_rev ""
+Mesa keep Mesa call otoh_queen_lines "a\nb\nc" in jar
+Mesa say Mesa how many tings jar
+Mesa hear from "lib/gungan_stash.mesa" as jarjar
+Mesa keep Mesa mek a stash wiv "a" 1 "b" 2 in dings
+Mesa keep Mesa mek a stash wiv "c" 3 in wesa
+Mesa say Mesa call jarjar_kitwista_keys dings
+Mesa say Mesa call jarjar_kitwista_vals dings
+Mesa keep Mesa call jarjar_kitwista_merge dings wesa in masa
+Mesa say masa
+Mesa say Mesa call jarjar_kitwista_has dings "a"
+Mesa say Mesa call jarjar_kitwista_has dings "z"
+Mesa hear from "lib/gungan_io.mesa" as sala
+Mesa call sala_sala_show jar
+Mesa call sala_sala_echo "poochoo" 2

@@ -1,0 +1,55 @@
+da podrace --- gungan_strings.mesa: da string-ting dooting lib [2.4] ---
+da podrace Include me wiv:  Mesa hear from "lib/gungan_strings.mesa" as PREFIX
+
+Mesa mek a fella queen_rev wiv dings
+    Mesa tink Mesa how many tings dings de same as 0
+        Mesa mek dis ""
+    Mesa or else
+        Mesa keep Mesa cut out 1 to Mesa how many tings dings from dings in wesa
+        Mesa mek dis Mesa join Mesa grab 0 from dings Mesa call queen_rev wesa
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella queen_rep wiv dings wesa
+    Mesa tink wesa less den 1
+        Mesa mek dis ""
+    Mesa or else
+        Mesa keep Mesa take away wesa 1 in otoh
+        Mesa mek dis Mesa join dings Mesa call queen_rep dings otoh
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella queen_lines wiv dings
+    Mesa mek dis Mesa break apart dings by "\n"
+Mesa finish
+
+Mesa mek a fella queen_first wiv dings
+    Mesa mek dis Mesa grab 0 from dings
+Mesa finish
+
+Mesa mek a fella queen_last wiv dings
+    Mesa mek dis Mesa grab Mesa take away Mesa how many tings dings 1 from dings
+Mesa finish
+
+Mesa mek a fella queen_count wiv dings jar
+    Mesa keep 0 in wesa
+    Mesa zoom zoom otoh from 1 to Mesa how many tings dings
+        Mesa tink Mesa grab Mesa take away otoh 1 from dings de same as jar
+            Mesa keep Mesa add wesa 1 in wesa
+        Mesa finish
+    Mesa finish
+    Mesa mek dis wesa
+Mesa finish
+
+Mesa mek a fella queen_palind wiv dings
+    Mesa keep 1 in wesa
+    Mesa zoom zoom otoh from 1 to Mesa split clean Mesa how many tings dings 2
+        Mesa keep Mesa grab Mesa take away otoh 1 from dings in jar
+        Mesa keep Mesa grab Mesa take away Mesa how many tings dings otoh from dings in masa
+        Mesa tink jar no de same as masa
+            Mesa keep 0 in wesa
+            Mesa stop
+        Mesa finish
+    Mesa finish
+    Mesa mek dis wesa
+Mesa finish

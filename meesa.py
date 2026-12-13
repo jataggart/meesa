@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-MEESA 2.2 - da Gungan Programming Language
-==========================================
+MEESA 2.4 - da Gungan Programming Language
+===========================================
 
 A meme programming language where every syntax token is a Jar Jar
 Binks quote or an in-voice pseudo-quote.  2.0 adds functions, lists,
@@ -9,8 +9,10 @@ booleans, and a basket of developer QoL.  2.1 adds string slicing,
 type queries, a smarter REPL, --format, and real exit codes.  2.2
 adds program args, for-each loops, protect blocks, list powers,
 namespaced includes, and REPL history.  2.3 adds da text-generation
-ingredients: string escapes, file reads, and string splitting.  Da full
-spec lives in README.md.
+ingredients: string escapes, file reads, and string splitting.  2.4
+adds da stash (key-value dictionary-ting), da lib/ standard library,
+and --gungan (da runtime phoneticizer).  Da full spec lives in
+README.md.
 
 Usage:
     python meesa.py da_program.mesa     run a program
@@ -21,17 +23,19 @@ Usage:
     python meesa.py --format FILE       pretty-print a program (stdout)
     python meesa.py --lint FILE         warn about smelly tings
     python meesa.py --phonetic FILE     Gungan phoneticizer (joke)
+    python meesa.py --gungan FILE       run, but speak Gungan-flavored
     python meesa.py --version
 
 Syntax is 100% Jar Jar: no symbols, only sacred utterances.
 """
 
+import re
 import sys
 import random
 import traceback
 from collections import defaultdict
 
-__version__ = "2.3.0"
+__version__ = "2.4.0"
 
 # ---------------------------------------------------------------------------
 # DA SACRED UTTERANCES - da keyword corpus
@@ -90,6 +94,8 @@ KEYWORDS = {
     "mesa know":                "EXISTS",   # is X defined?  [2.2]
     "mesa remember all in":     "REMEMBER", # dump env to file [2.2]
     "mesa break apart":         "SPLITSTR", # string -> list    [2.3]
+    "mesa mek a stash":         "STASHLIT", # key-value stash   [2.4]
+    "mesa forget":              "FORGET",   # drop key from stash [2.4]
     # --- comparisons (infix) ----------------------------------------------
     "de same as":               "EQ",       # ==
     "no de same as":            "NEQ",      # !=
@@ -109,7 +115,7 @@ UNARY_KINDS = {"ABS", "LEN"}
 TERM_KINDS = (BINARY_KINDS | UNARY_KINDS |
               {"JOIN", "PICK", "GRAB", "CALL", "LISTLIT", "NUMBA",
                "CUTOUT", "WHATKIND", "POP", "POPAT", "FIND", "SORT",
-               "EXISTS", "SPLITSTR"})
+               "EXISTS", "SPLITSTR", "STASHLIT"})
 
 # ---------------------------------------------------------------------------
 # DA GUNGAN NAMES - da only words yousa may use as names
@@ -150,17 +156,6 @@ class MesaBreak(Exception):
 
 class MesaContinue(Exception):
     pass
-
-
-# Global runtime state: da world env (for function variable lookup) and
-# da functions table.
-
-GLOBAL_ENV = [{}]
-FUNCS = {}
-CUR_LINE = [None]
-LOOP_DEPTH = [0]
-MESA_ARGV = [[]]   # program args, set by main() from argv  [2.2]
-NS_STACK = []      # include-namespace stack, nested 'as' prefixes  [2.2]
 
 
 # ---------------------------------------------------------------------------
@@ -227,7 +222,7 @@ def merge_phrases(raw):
     by_first = defaultdict(list)
     for phrase, kind in KEYWORDS.items():
         ws = phrase.split()
-        by_first[ws[0]].append((len(ws), phrase, kind))
+        by_first[ws[0]].append((len(ws), phrase, ws, kind))
     for lst in by_first.values():
         lst.sort(key=lambda x: -x[0])
 
@@ -241,8 +236,7 @@ def merge_phrases(raw):
             continue
         w = t[1].lower()
         matched = None
-        for ln, phrase, kind in by_first.get(w, []):
-            ws = phrase.split()
+        for ln, phrase, ws, kind in by_first.get(w, []):
             if (i + ln <= len(raw)
                     and all(raw[i + k][0] == "WORD"
                             and raw[i + k][1].lower() == ws[k]
@@ -414,11 +408,11 @@ class Parser:
             name = self.expect_nameable()
             t2 = self.peek()
             if (t2 is not None and t2[0] == "WORD"
-                    and t2[1].lower() == "from"
-                    and self.peek(1) is not None
-                    and self.peek(1)[0] == "STR"):
+                    and t2[1].lower() == "from"):
                 self.adv()
-                path = self.expect_str()
+                # [2.4] da path can be any expression now - a string,
+                # a Gungan name, a join...  da old literal form still rides
+                path = self.parse_term()
                 return ("readfile", name, path, line)
             return ("hear", name, line)
 
@@ -493,6 +487,13 @@ class Parser:
             self.expect_word("in")
             lst = self.parse_term()
             return ("push", v, lst, line)
+
+        if kw == "FORGET":
+            # [2.4] Mesa forget K from S - drop a key from da stash
+            key = self.parse_term()
+            self.expect_word("from")
+            cont = self.parse_term()
+            return ("forget", key, cont, line)
 
         if kw == "CALL":
             name = self.expect_nameable()
@@ -757,10 +758,44 @@ class Parser:
                 return ("sort", lst, line)
             if k == "EXISTS":
                 self.adv()
-                name = self.expect_nameable()
-                return ("exists", name, line)
+                item = self.parse_term()
+                t2 = self.peek()
+                if (t2 is not None and t2[0] == "WORD"
+                        and t2[1].lower() == "in"):
+                    # membership [2.4]: Mesa know K in S - stash key or
+                    # list value test
+                    self.adv()
+                    cont = self.parse_term()
+                    return ("knowin", item, cont, line)
+                if item[0] != "var":
+                    self.error("Mesa know want a Gungan name - or a ting "
+                               "and 'in' for membership!", t2)
+                return ("exists", item[1], line)
             if k == "CALL":
                 return self.parse_call_term()
+            if k == "STASHLIT":
+                # [2.4] Mesa mek a stash [wiv K1 V1 K2 V2 ...]
+                self.adv()
+                pairs = []
+                t2 = self.peek()
+                if (t2 is not None and t2[0] == "WORD"
+                        and t2[1].lower() == "wiv"):
+                    self.adv()
+                    wline = t2[2]
+                    while self.starts_term():
+                        key = self.parse_term()
+                        if not self.starts_term():
+                            self.error("Mesa mek a stash want a key and a "
+                                       "value - one ting each!")
+                        val = self.parse_term()
+                        pairs.extend([key, val])
+                        t3 = self.peek()
+                        if t3 is None:
+                            break
+                        tline = t3[3] if t3[0] == "PHRASE" else t3[2]
+                        if tline != wline:
+                            break
+                return ("stash", pairs, line)
             if k == "LISTLIT":
                 self.adv()
                 t2 = self.peek()
@@ -853,12 +888,18 @@ class Parser:
 
 CUR_LINE = [None]
 LOOP_DEPTH = [0]
+GUNGAN_SPEAK = [False]   # --gungan [2.4]: speak da output Gungan-flavored
+_MISS = object()         # sentinel for da fast env lookups  [2.4]
 FUNCS = {}
-GLOBAL_ENV = [{}]
-NS_STACK = []      # include-namespace stack, nested 'as' prefixes  [2.2]
+GLOBAL_ENV = [{}]        # da world env (for function variable lookup)
+MESA_ARGV = [[]]         # program args, set by main() from argv  [2.2]
+NS_STACK = []            # include-namespace stack, nested 'as' prefixes
 
 
 def fmt(v):
+    if isinstance(v, dict):
+        return ("{" + ", ".join(fmt(k) + ": " + fmt(x)
+                                for k, x in v.items()) + "}")
     if isinstance(v, list):
         return "[" + ", ".join(fmt(x) for x in v) + "]"
     if isinstance(v, float) and v.is_integer():
@@ -883,13 +924,15 @@ def as_int(v):
 
 
 def kind_of(v):
+    if isinstance(v, dict):
+        return "stash-ting"
     if isinstance(v, list):
         return "list-ting"
     return "numba" if is_num(v) else "string-ting"
 
 
 def truthy(v):
-    if isinstance(v, list):
+    if isinstance(v, (list, dict)):
         return len(v) > 0
     if is_num(v):
         return v != 0
@@ -899,6 +942,34 @@ def truthy(v):
 def apply_bin(op, a, b, line):
     if op == "JOIN":
         return fmt(a) + fmt(b)
+    ta = type(a)
+    tb = type(b)
+    if ta is int or ta is float:
+        # fast path [2.4]: plain numba - skip da is_num call tower
+        if tb is int or tb is float:
+            if op == "ADD":
+                return a + b
+            if op == "SUB":
+                return a - b
+            if op == "MUL":
+                return a * b
+            if b == 0:
+                if op == "MOD":
+                    raise MesaError("Mesa leftover by zero? No no no! "
+                                    "Yousa stop!", line)
+                raise MesaError("Mesa no can split by zero! Yousa bad!",
+                                line)
+            if op == "DIV":
+                return a / b
+            if op == "FLOORDIV":
+                return a // b
+            if op == "POW":
+                try:
+                    return a ** b
+                except (OverflowError, ValueError, ZeroDivisionError):
+                    raise MesaError("Mesa mek big go too big or too weird! "
+                                    "Da numba explode! Mesa no like!", line)
+            return a % b
     if not (is_num(a) and is_num(b)):
         bad = a if not is_num(a) else b
         hint = ""
@@ -971,10 +1042,12 @@ def eval_expr(node, env):
         return node[1]
     if k == "var":
         n = node[1]
-        if n in env:
-            return env[n]
-        if n in GLOBAL_ENV[0]:
-            return GLOBAL_ENV[0][n]
+        v = env.get(n, _MISS)      # fast path [2.4]: one lookup, no tower
+        if v is not _MISS:
+            return v
+        v = GLOBAL_ENV[0].get(n, _MISS)
+        if v is not _MISS:
+            return v
         raise MesaError("Mesa no know da name '" + n
                         + "'! Mesa no find it inda memory!", node[2])
     if k == "bin":
@@ -989,13 +1062,25 @@ def eval_expr(node, env):
                 raise MesaError("Mesa tink dat no numba! " + kind_of(a)
                                 + " no good for Mesa make right!", node[3])
             return abs(a)
-        if not isinstance(a, (list, str)):
-            raise MesaError("Mesa how many tings want a list or string-ting! "
-                            + kind_of(a) + " no good!", node[3])
+        if not isinstance(a, (list, str, dict)):
+            raise MesaError("Mesa how many tings want a list, string, or "
+                            "stash-ting! " + kind_of(a) + " no good!", node[3])
         return len(a)
     if k == "grab":
         lst = eval_expr(node[2], env)
         idx = eval_expr(node[1], env)
+        if isinstance(lst, dict):
+            # [2.4] Mesa grab K from S - stash key lookup
+            try:
+                found = idx in lst
+            except TypeError:
+                raise MesaError("Mesa grab want a hashable key for da "
+                                "stash! Yousa bring " + kind_of(idx) + "!",
+                                node[3])
+            if not found:
+                raise MesaError("Mesa grab no find dat key '" + fmt(idx)
+                                + "' inda da stash! Exsceezme!", node[3])
+            return lst[idx]
         if not isinstance(lst, (list, str)):
             raise MesaError("Mesa grab want a list-ting or string-ting! "
                             "Yousa bring " + kind_of(lst) + "!", node[3])
@@ -1067,6 +1152,33 @@ def eval_expr(node, env):
         return call_function(node[1], args, node[3])
     if k == "listlit":
         return [eval_expr(e, env) for e in node[1]]
+    if k == "stash":
+        # [2.4] Mesa mek a stash [wiv K1 V1 ...] - da key-value ting
+        stash = {}
+        for i in range(0, len(node[1]), 2):
+            key = eval_expr(node[1][i], env)
+            try:
+                stash[key] = eval_expr(node[1][i + 1], env)
+            except TypeError:
+                raise MesaError("Mesa mek a stash want a hashable key! "
+                                "Yousa bring " + kind_of(key) + "!",
+                                node[2])
+        return stash
+    if k == "knowin":
+        # [2.4] Mesa know K in S - membership test (stash key or list item)
+        cont = eval_expr(node[2], env)
+        item = eval_expr(node[1], env)
+        if isinstance(cont, dict):
+            try:
+                return 1 if item in cont else 0
+            except TypeError:
+                raise MesaError("Mesa know in want a hashable key for da "
+                                "stash! Yousa bring " + kind_of(item) + "!",
+                                node[3])
+        if isinstance(cont, list):
+            return 1 if any(v == item for v in cont) else 0
+        raise MesaError("Mesa know in want a list-ting or a stash-ting! "
+                        "Yousa bring " + kind_of(cont) + "!", node[3])
     if k == "numba":
         a = eval_expr(node[1], env)
         if is_num(a):
@@ -1128,7 +1240,10 @@ def exec_one(s, env):
     k = s[0]
     CUR_LINE[0] = s[-1] if s[-1] else CUR_LINE[0]
     if k == "say":
-        print(fmt(eval_expr(s[1], env)))
+        out = fmt(eval_expr(s[1], env))
+        if GUNGAN_SPEAK[0]:
+            out = gunganize(out)
+        print(out)
     elif k == "keep":
         env[s[2]] = eval_expr(s[1], env)
     elif k == "hear":
@@ -1157,7 +1272,10 @@ def exec_one(s, env):
             err.is_assert = True
             raise err
     elif k == "readfile":
-        path = s[2]
+        path = eval_expr(s[2], env)
+        if not isinstance(path, str):
+            raise MesaError("Mesa hear from want a file-name string-ting! "
+                            "Yousa bring " + kind_of(path) + "!", s[-1])
         try:
             with open(path, encoding="utf-8") as f:
                 env[s[1]] = f.read()
@@ -1212,9 +1330,17 @@ def exec_one(s, env):
         lst = eval_expr(s[2], env)
         idx = eval_expr(s[3], env)
         val = eval_expr(s[1], env)
+        if isinstance(lst, dict):
+            try:
+                lst[idx] = val
+            except TypeError:
+                raise MesaError("Mesa put want a hashable key for da "
+                                "stash! Yousa bring " + kind_of(idx) + "!",
+                                s[-1])
+            return
         if not isinstance(lst, list):
-            raise MesaError("Mesa put want a list-ting! Yousa bring "
-                            + kind_of(lst) + "!", s[-1])
+            raise MesaError("Mesa put want a list-ting or a stash-ting! "
+                            "Yousa bring " + kind_of(lst) + "!", s[-1])
         if not isinstance(idx, int):
             raise MesaError("Mesa put want a whole numba index! Exsceezme!",
                             s[-1])
@@ -1230,6 +1356,18 @@ def exec_one(s, env):
             raise MesaError("Mesa push want a list-ting! Yousa bring "
                             + kind_of(lst) + "!", s[-1])
         lst.append(val)
+    elif k == "forget":
+        # [2.4] Mesa forget K from S - drop a key from da stash
+        key = eval_expr(s[1], env)
+        cont = eval_expr(s[2], env)
+        if not isinstance(cont, dict):
+            raise MesaError("Mesa forget want a stash-ting! Yousa bring "
+                            + kind_of(cont) + "!", s[-1])
+        try:
+            del cont[key]
+        except (KeyError, TypeError):
+            raise MesaError("Mesa forget no find dat key '" + fmt(key)
+                            + "' inda da stash! Exsceezme!", s[-1])
     elif k == "callstmt":
         args = [eval_expr(a, env) for a in s[2]]
         call_function(s[1], args, s[-1])
@@ -1295,12 +1433,18 @@ def exec_one(s, env):
     elif k == "foreach":
         var, lstnode, body = s[1], s[2], s[3]
         lst = eval_expr(lstnode, env)
-        if not isinstance(lst, list):
-            raise MesaError("Mesa zoom zoom in want a list-ting! Yousa "
-                            "bring " + kind_of(lst) + "!", s[-1])
+        if isinstance(lst, dict):
+            # [2.4] foreach over a stash walks da keys
+            items = list(lst.keys())
+        elif isinstance(lst, list):
+            items = lst
+        else:
+            raise MesaError("Mesa zoom zoom in want a list-ting or a "
+                            "stash-ting! Yousa bring " + kind_of(lst) + "!",
+                            s[-1])
         LOOP_DEPTH[0] += 1
         try:
-            for item in lst:
+            for item in items:
                 env[var] = item
                 try:
                     exec_stmts(body, env)
@@ -1380,6 +1524,14 @@ def mesa_lit(v):
     if isinstance(v, list):
         return ("Mesa mek a list of " + str(len(v)) + " "
                 + " ".join(mesa_lit(x) for x in v))
+    if isinstance(v, dict):
+        # [2.4] stashes reload wiv da 'wiv' pair form
+        parts = []
+        for key, val in v.items():
+            parts.append(mesa_lit(key))
+            parts.append(mesa_lit(val))
+        return ("Mesa mek a stash wiv " + " ".join(parts)
+                if parts else "Mesa mek a stash")
     if is_num(v):
         r = repr(v)
         if isinstance(v, float) and ("e" in r or "inf" in r or "nan" in r):
@@ -1683,6 +1835,43 @@ def phonetic_source(source):
     return "\n".join(out) + "\n"
 
 
+GUNGAN_WORDS = {
+    # da runtime phoneticizer's vocabulary [2.4] - words dat come out
+    # more Gungan when da flag is on
+    "you": "yousa", "your": "yousa", "yours": "yousa", "you're": "yousa",
+    "i": "mesa", "me": "mesa", "my": "mesa", "mine": "mesa",
+    "the": "da", "is": "de", "are": "de", "was": "de", "were": "de",
+    "very": "sa-woom", "good": "sa-woom", "great": "sa-woom",
+    "nice": "sa-woom", "cool": "sa-woom", "wow": "sa-woom",
+    "yes": "sa-woom", "amazing": "sa-woom", "awesome": "sa-woom",
+    "hello": "Yousaesa", "thanks": "poochoo", "thank": "poochoo",
+    "please": "exsceezme", "man": "binks", "guy": "fella",
+    "guys": "fellas", "friend": "fella", "friends": "fellas",
+    "thing": "ting", "things": "tings", "work": "dooting",
+    "problem": "smelly ting", "problems": "smelly tings",
+    "world": "galaxy", "money": "watto-bits", "happy": "sa-woom",
+}
+
+
+def gunganize(text):
+    """--gungan [2.4]: da runtime phoneticizer.  Not source-level like
+    --phonetic - dis dresses da program's spoken tings while it runs.
+    Words keep dose capital letters; punctuation rides along free."""
+    out = []
+    for piece in re.split(r"([A-Za-z']+)", text):
+        if piece and piece[0].isalpha():
+            rep = GUNGAN_WORDS.get(piece.lower())
+            if rep is None:
+                out.append(piece)
+            elif piece[0].isupper() and " " not in rep:
+                out.append(rep.capitalize())
+            else:
+                out.append(rep)
+        else:
+            out.append(piece)
+    return "".join(out)
+
+
 def format_source(source):
     """--format [2.1]: conservative pretty-print.  Da rules: strip
     trailing whitespace, collapse runso' blank lines down to one,
@@ -1711,6 +1900,7 @@ def main():
     lint_mode = False
     phon_mode = False
     repl_mode = False
+    gungan_mode = False
     positional = []
     for i, a in enumerate(argv):
         al = a.lower()
@@ -1735,6 +1925,9 @@ def main():
         if al == "--phonetic":
             phon_mode = True
             continue
+        if al == "--gungan":
+            gungan_mode = True
+            continue
         if al == "--repl":
             repl_mode = True
             continue
@@ -1746,6 +1939,9 @@ def main():
         # flags dat meesa no should eat, ...)
         positional.extend(argv[i:])
         break
+    # --gungan speaks for any mode dat runs tings (file or REPL)
+    GUNGAN_SPEAK[0] = gungan_mode
+
     if fmt_mode:
         if len(positional) != 1:
             print("Mesa want ONE program file to format! Exsceezme!")

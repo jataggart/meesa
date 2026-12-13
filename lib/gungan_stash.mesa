@@ -1,0 +1,33 @@
+da podrace --- gungan_stash.mesa: da stash-ting dooting lib [2.4] ---
+da podrace Include me wiv:  Mesa hear from "lib/gungan_stash.mesa" as PREFIX
+
+Mesa mek a fella kitwista_keys wiv dings
+    Mesa keep Mesa mek a list of 0 in wesa
+    Mesa zoom zoom otoh in dings
+        Mesa push otoh in wesa
+    Mesa finish
+    Mesa mek dis wesa
+Mesa finish
+
+Mesa mek a fella kitwista_vals wiv dings
+    Mesa keep Mesa mek a list of 0 in wesa
+    Mesa zoom zoom otoh in dings
+        Mesa push Mesa grab otoh from dings in wesa
+    Mesa finish
+    Mesa mek dis wesa
+Mesa finish
+
+Mesa mek a fella kitwista_merge wiv dings wesa
+    Mesa keep Mesa mek a stash in otoh
+    Mesa zoom zoom jar in dings
+        Mesa put Mesa grab jar from dings in otoh at jar
+    Mesa finish
+    Mesa zoom zoom jar in wesa
+        Mesa put Mesa grab jar from wesa in otoh at jar
+    Mesa finish
+    Mesa mek dis otoh
+Mesa finish
+
+Mesa mek a fella kitwista_has wiv dings jar
+    Mesa mek dis Mesa know jar in dings
+Mesa finish

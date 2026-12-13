@@ -1,0 +1,254 @@
+da podrace --- playground_web.mesa: da Gungan Playground [2.4] ---
+da podrace Compiles examples/gungan_play.js (a MEESA subset interpreter dat
+da podrace runs entirely in da browser) into playground.html - one self-
+da podrace contained file, zero dependencies, zero server.  Open it and
+da podrace type Gungan!  Zoom zoom!
+
+da podrace --- load da interpreter JS (works from repo root OR examples/) ---
+Mesa hear if
+    Mesa hear watto from "gungan_play.js"
+Mesa or else
+    Mesa hear watto from "examples/gungan_play.js"
+Mesa finish
+
+da podrace --- JSON string escaper (da web-tings need dose backslashes) ---
+Mesa mek a fella fella_jsonesc wiv dings
+    Mesa keep "" in otoh
+    Mesa zoom zoom jar from 1 to Mesa how many tings dings
+        Mesa keep Mesa grab Mesa take away jar 1 from dings in wesa
+        Mesa tink wesa de same as "\\"
+            Mesa keep Mesa join otoh "\\\\" in otoh
+        Mesa or else
+        Mesa else tink wesa de same as "\""
+            Mesa keep Mesa join otoh "\\\"" in otoh
+        Mesa else tink wesa de same as "\n"
+            Mesa keep Mesa join otoh "\\n" in otoh
+        Mesa else tink wesa de same as "\t"
+            Mesa keep Mesa join otoh "\\t" in otoh
+        Mesa or else
+            Mesa keep Mesa join otoh wesa in otoh
+        Mesa finish
+    Mesa finish
+    Mesa mek dis otoh
+Mesa finish
+
+da podrace --- da example programs for da dropdown ---
+Mesa mek a fella fella_ex1
+    Mesa keep Mesa mek a list of 0 in jar
+    Mesa push "da podrace Welcome to da Gungan Playground, boss!" in jar
+    Mesa push "Mesa say \"Yousaesa! Dis runs in da browser!\"" in jar
+    Mesa push "Mesa say \"Mesa tink dis language very sa-woom!\"" in jar
+    Mesa push "" in jar
+    Mesa push "Mesa keep Mesa mek a list of 3 10 20 30 in wesa" in jar
+    Mesa push "Mesa zoom zoom dings in wesa" in jar
+    Mesa push "    Mesa say Mesa join \"numba ting: \" dings" in jar
+    Mesa push "Mesa finish" in jar
+    Mesa push "" in jar
+    Mesa push "Mesa say \"Try me: change a numba and press Run (or Ctrl-Enter)!\"" in jar
+    Mesa keep "" in wesa
+    Mesa zoom zoom runa in jar
+        Mesa keep Mesa join wesa runa "
+" in wesa
+    Mesa finish
+    Mesa mek dis wesa
+Mesa finish
+
+Mesa mek a fella fella_ex2
+    Mesa keep Mesa mek a list of 0 in jar
+    Mesa push "da podrace FizzBuzz - da classic test ting" in jar
+    Mesa push "Mesa zoom zoom masa from 1 to 15" in jar
+    Mesa push "    Mesa tink Mesa leftover masa 15 de same as 0 Mesa and den Mesa leftover masa 5 de same as 0" in jar
+    Mesa push "        Mesa say \"FizzBuzz\"" in jar
+    Mesa push "    Mesa or else" in jar
+    Mesa push "    Mesa else tink Mesa leftover masa 3 de same as 0" in jar
+    Mesa push "        Mesa say \"Fizz\"" in jar
+    Mesa push "    Mesa else tink Mesa leftover masa 5 de same as 0" in jar
+    Mesa push "        Mesa say \"Buzz\"" in jar
+    Mesa push "    Mesa or else" in jar
+    Mesa push "        Mesa say masa" in jar
+    Mesa push "    Mesa finish" in jar
+    Mesa push "Mesa finish" in jar
+    Mesa keep "" in wesa
+    Mesa zoom zoom runa in jar
+        Mesa keep Mesa join wesa runa "
+" in wesa
+    Mesa finish
+    Mesa mek dis wesa
+Mesa finish
+
+Mesa mek a fella fella_ex3
+    Mesa keep Mesa mek a list of 0 in jar
+    Mesa push "da podrace Fibonacci wiv da sacred fella dooting" in jar
+    Mesa push "Mesa mek a fella king_fib wiv dings" in jar
+    Mesa push "    Mesa tink dings less den 2" in jar
+    Mesa push "        Mesa mek dis dings" in jar
+    Mesa push "    Mesa or else" in jar
+    Mesa push "        Mesa keep Mesa take away dings 1 in otoh" in jar
+    Mesa push "        Mesa keep Mesa take away dings 2 in jarjar" in jar
+    Mesa push "        Mesa mek dis Mesa add Mesa call king_fib otoh Mesa call king_fib jarjar" in jar
+    Mesa push "    Mesa finish" in jar
+    Mesa push "Mesa finish" in jar
+    Mesa push "Mesa zoom zoom n from 1 to 15" in jar
+    Mesa push "    Mesa say Mesa join \"fib(\" n \") = \" Mesa call king_fib n" in jar
+    Mesa push "Mesa finish" in jar
+    Mesa keep "" in wesa
+    Mesa zoom zoom runa in jar
+        Mesa keep Mesa join wesa runa "
+" in wesa
+    Mesa finish
+    Mesa mek dis wesa
+Mesa finish
+
+Mesa mek a fella fella_ex4
+    Mesa keep Mesa mek a list of 0 in jar
+    Mesa push "da podrace Stash-tings - da 2.4 dictionary dooting" in jar
+    Mesa push "Mesa keep Mesa mek a stash wiv \"king\" \"boss\" \"queen\" \"padme\" in wesa" in jar
+    Mesa push "Mesa say wesa" in jar
+    Mesa push "Mesa put \"sala\" in wesa at \"king\"" in jar
+    Mesa push "Mesa say wesa" in jar
+    Mesa push "Mesa say Mesa join \"da queen is: \" Mesa grab \"queen\" from wesa" in jar
+    Mesa push "Mesa say Mesa know \"hobbie\" in wesa" in jar
+    Mesa push "Mesa forget \"queen\" from wesa" in jar
+    Mesa push "Mesa say wesa" in jar
+    Mesa push "Mesa zoom zoom kitwista in wesa" in jar
+    Mesa push "    Mesa say Mesa join \"key in da stash: \" kitwista" in jar
+    Mesa push "Mesa finish" in jar
+    Mesa keep "" in wesa
+    Mesa zoom zoom runa in jar
+        Mesa keep Mesa join wesa runa "
+" in wesa
+    Mesa finish
+    Mesa mek dis wesa
+Mesa finish
+
+Mesa mek a fella fella_ex5
+    Mesa keep Mesa mek a list of 0 in jar
+    Mesa push "da podrace String-tings dooting" in jar
+    Mesa push "Mesa keep \"sa-woom sa-woom da Gungans\" in dings" in jar
+    Mesa push "Mesa say Mesa join \"length: \" Mesa how many tings dings" in jar
+    Mesa push "Mesa say Mesa join \"da first ting: \" Mesa grab 0 from dings" in jar
+    Mesa push "Mesa say Mesa join \"da last ting: \" Mesa grab Mesa take away Mesa how many tings dings 1 from dings" in jar
+    Mesa push "Mesa say Mesa join \"cut out: \" Mesa cut out 0 to 7 from dings" in jar
+    Mesa push "Mesa keep Mesa break apart dings by \" \" in otoh" in jar
+    Mesa push "Mesa say Mesa join \"word count: \" Mesa how many tings otoh" in jar
+    Mesa push "Mesa say otoh" in jar
+    Mesa keep "" in wesa
+    Mesa zoom zoom runa in jar
+        Mesa keep Mesa join wesa runa "
+" in wesa
+    Mesa finish
+    Mesa mek dis wesa
+Mesa finish
+
+da podrace --- collect da entries: [name, program] pairs ---
+Mesa keep Mesa mek a list of 0 in wesa
+Mesa keep Mesa call fella_ex1 in otoh
+Mesa push Mesa mek a list of 2 "yousaesa" otoh in wesa
+Mesa keep Mesa call fella_ex2 in otoh
+Mesa push Mesa mek a list of 2 "fizzbuzz" otoh in wesa
+Mesa keep Mesa call fella_ex3 in otoh
+Mesa push Mesa mek a list of 2 "fibonacci" otoh in wesa
+Mesa keep Mesa call fella_ex4 in otoh
+Mesa push Mesa mek a list of 2 "stash-tings" otoh in wesa
+Mesa keep Mesa call fella_ex5 in otoh
+Mesa push Mesa mek a list of 2 "string-tings" otoh in wesa
+
+da podrace --- JSON-encode da entries ---
+Mesa keep "" in runa
+Mesa keep 0 in sala
+Mesa zoom zoom dings in wesa
+    Mesa keep Mesa grab 0 from dings in jarjar
+    Mesa keep Mesa grab 1 from dings in masa
+    Mesa keep Mesa call fella_jsonesc jarjar in jarjar
+    Mesa keep Mesa call fella_jsonesc masa in masa
+    Mesa keep Mesa join "\"" jarjar "\": \"" masa "\"" in jar
+    Mesa tink sala de same as 1
+        Mesa keep Mesa join "," jar in jar
+    Mesa finish
+    Mesa keep Mesa join runa jar in runa
+    Mesa keep 1 in sala
+Mesa finish
+Mesa keep Mesa join "{" runa "}" in jarjar
+
+da podrace --- assemble da HTML shell ---
+Mesa keep Mesa mek a list of 0 in otoh
+Mesa push "<!DOCTYPE html>" in otoh
+Mesa push "<html lang=\"en\">" in otoh
+Mesa push "<head>" in otoh
+Mesa push "<meta charset=\"utf-8\">" in otoh
+Mesa push "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">" in otoh
+Mesa push "<title>MEESA Playground - da Gungan Programming Language</title>" in otoh
+Mesa push "<style>" in otoh
+Mesa push "  :root { color-scheme: dark; }" in otoh
+Mesa push "  * { box-sizing: border-box; }" in otoh
+Mesa push "  body { margin: 0; background: #0a1f14; color: #b8e6c4;" in otoh
+Mesa push "         font-family: 'Segoe UI', system-ui, sans-serif; }" in otoh
+Mesa push "  header { padding: 14px 20px 6px; border-bottom: 1px solid #1e4d33; }" in otoh
+Mesa push "  h1 { margin: 0; font-size: 22px; color: #63d68b; letter-spacing: 1px; }" in otoh
+Mesa push "  .sub { margin: 4px 0 8px; color: #7fae8d; font-size: 13px; }" in otoh
+Mesa push "  .bar { display: flex; gap: 10px; align-items: center; padding: 10px 20px;" in otoh
+Mesa push "         border-bottom: 1px solid #1e4d33; flex-wrap: wrap; }" in otoh
+Mesa push "  select, button { background: #12331f; color: #d2f5dc; border: 1px solid #2c6b45;" in otoh
+Mesa push "                   border-radius: 6px; padding: 6px 12px; font-size: 14px; }" in otoh
+Mesa push "  button { cursor: pointer; font-weight: 600; }" in otoh
+Mesa push "  button:hover { background: #1b4a2d; }" in otoh
+Mesa push "  #status { color: #7fae8d; font-size: 12px; }" in otoh
+Mesa push "  main { display: flex; gap: 12px; padding: 12px 20px; height: calc(100vh - 190px);" in otoh
+Mesa push "         min-height: 320px; }" in otoh
+Mesa push "  textarea { flex: 1 1 55%; background: #0d2818; color: #d9f7e3; border: 1px solid #2c6b45;" in otoh
+Mesa push "             border-radius: 8px; padding: 12px; font-family: Consolas, monospace;" in otoh
+Mesa push "             font-size: 14px; line-height: 1.5; resize: none; outline: none; }" in otoh
+Mesa push "  #out { flex: 1 1 45%; margin: 0; background: #081c10; color: #9fe8b6;" in otoh
+Mesa push "         border: 1px solid #1e4d33; border-radius: 8px; padding: 12px;" in otoh
+Mesa push "         font-family: Consolas, monospace; font-size: 14px; line-height: 1.5;" in otoh
+Mesa push "         overflow: auto; white-space: pre-wrap; }" in otoh
+Mesa push "  #out.err { color: #ffb199; }" in otoh
+Mesa push "  footer { padding: 8px 20px 14px; color: #5d8a6d; font-size: 12px;" in otoh
+Mesa push "           border-top: 1px solid #1e4d33; }" in otoh
+Mesa push "</style>" in otoh
+Mesa push "</head>" in otoh
+Mesa push "<body>" in otoh
+Mesa push "<header>" in otoh
+Mesa push "  <h1>MEESA Playground</h1>" in otoh
+Mesa push "  <p class=\"sub\">da Gungan Programming Language - runs entirely in your browser. Yousaesa!</p>" in otoh
+Mesa push "</header>" in otoh
+Mesa push "<div class=\"bar\">" in otoh
+Mesa push "  <select id=\"exsel\">" in otoh
+Mesa push "    <option value=\"\">-- da examples --</option>" in otoh
+Mesa push "    <option value=\"yousaesa\">yousaesa (starter)</option>" in otoh
+Mesa push "    <option value=\"fizzbuzz\">fizzbuzz</option>" in otoh
+Mesa push "    <option value=\"fibonacci\">fibonacci</option>" in otoh
+Mesa push "    <option value=\"stash-tings\">stash-tings (2.4!)</option>" in otoh
+Mesa push "    <option value=\"string-tings\">string-tings</option>" in otoh
+Mesa push "  </select>" in otoh
+Mesa push "  <button id=\"runbtn\">Run - sa-woom!</button>" in otoh
+Mesa push "  <span id=\"status\">ready - zoom zoom!</span>" in otoh
+Mesa push "</div>" in otoh
+Mesa push "<main>" in otoh
+Mesa push "  <textarea id=\"code\" spellcheck=\"false\"></textarea>" in otoh
+Mesa push "  <pre id=\"out\"></pre>" in otoh
+Mesa push "</main>" in otoh
+Mesa push "<footer>" in otoh
+Mesa push "  Da syntax is 100% Jar Jar: no symbols, only sacred utterances.  Playground interpreter covers:" in otoh
+Mesa push "  say, keep, hear, tink/or else/finish, zoom zoom (count + foreach), mek a fella, mek dis, stop, go on," in otoh
+Mesa push "  sure dat, put, push, forget, stash-tings, lists, join, grab, cut out, break apart, know in, what kind," in otoh
+Mesa push "  numba dooting (add, take away, mek lots, split, split clean, leftover, mek big, make right)." in otoh
+Mesa push "  da full language lives in da README - zoom zoom!" in otoh
+Mesa push "</footer>" in otoh
+Mesa push "<script id=\"examples-json\" type=\"application/json\">" in otoh
+Mesa push jarjar in otoh
+Mesa push "</script>" in otoh
+Mesa push "<script>" in otoh
+Mesa push watto in otoh
+Mesa push "</script>" in otoh
+Mesa push "</body>" in otoh
+Mesa push "</html>" in otoh
+
+da podrace --- join da HTML lines into one string-ting, den write ---
+Mesa keep "" in jarjar
+Mesa zoom zoom dings in otoh
+    Mesa keep Mesa join jarjar dings "\n" in jarjar
+Mesa finish
+Mesa write jarjar to "playground.html"
+Mesa say "Sa-woom! Mesa compile da playground into playground.html"
+Mesa say "Open it in da browser and type Gungan, boss!"

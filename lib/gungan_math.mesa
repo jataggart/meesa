@@ -1,0 +1,90 @@
+da podrace --- gungan_math.mesa: da numba dooting lib [2.4] ---
+da podrace Include me wiv:  Mesa hear from "lib/gungan_math.mesa" as PREFIX
+da podrace Den call:  Mesa call PREFIX_king_abs -3
+da podrace Every fella here is pure MEESA - no builtin cheats, zoom zoom!
+
+Mesa mek a fella king_abs wiv dings
+    Mesa tink dings less den 0
+        Mesa mek dis Mesa make right dings
+    Mesa or else
+        Mesa mek dis dings
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella king_max wiv dings wesa
+    Mesa tink dings more den wesa
+        Mesa mek dis dings
+    Mesa or else
+        Mesa mek dis wesa
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella king_min wiv dings wesa
+    Mesa tink dings less den wesa
+        Mesa mek dis dings
+    Mesa or else
+        Mesa mek dis wesa
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella king_gcd wiv dings wesa
+    Mesa tink wesa de same as 0
+        Mesa mek dis dings
+    Mesa or else
+        Mesa keep Mesa leftover dings wesa in otoh
+        Mesa mek dis Mesa call king_gcd wesa otoh
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella king_fact wiv dings
+    Mesa tink dings less den 2
+        Mesa mek dis 1
+    Mesa or else
+        Mesa keep Mesa take away dings 1 in otoh
+        Mesa mek dis Mesa mek lots dings Mesa call king_fact otoh
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella king_fib wiv dings
+    Mesa tink dings less den 2
+        Mesa mek dis dings
+    Mesa or else
+        Mesa keep Mesa take away dings 1 in otoh
+        Mesa keep Mesa take away dings 2 in jar
+        Mesa mek dis Mesa add Mesa call king_fib otoh Mesa call king_fib jar
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella king_sign wiv dings
+    Mesa tink dings less den 0
+        Mesa mek dis -1
+    Mesa or else
+    Mesa else tink dings more den 0
+        Mesa mek dis 1
+    Mesa or else
+        Mesa mek dis 0
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella king_even wiv dings
+    Mesa mek dis Mesa leftover dings 2
+Mesa finish
+
+Mesa mek a fella king_clamp wiv dings wesa jar
+    Mesa tink dings less den wesa
+        Mesa mek dis wesa
+    Mesa or else
+    Mesa else tink dings more den jar
+        Mesa mek dis jar
+    Mesa or else
+        Mesa mek dis dings
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella king_pow wiv dings wesa
+    Mesa mek dis Mesa mek big dings wesa
+Mesa finish
+
+Mesa mek a fella king_average wiv dings wesa
+    Mesa mek dis Mesa split Mesa add dings wesa 2
+Mesa finish

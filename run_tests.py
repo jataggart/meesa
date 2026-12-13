@@ -22,8 +22,12 @@ def norm(text):
 
 
 def run_one(path, args=()):
+    # flags (start wiv --) go BEFORE da program file - da interpreter
+    # hands everything after da first filename to da program as argv
+    flags = [a for a in args if a.startswith("--")]
+    rest = [a for a in args if not a.startswith("--")]
     return subprocess.run(
-        [sys.executable, "meesa.py", path, *args],
+        [sys.executable, "meesa.py", *flags, path, *rest],
         capture_output=True, text=True, timeout=TIMEOUT)
 
 
