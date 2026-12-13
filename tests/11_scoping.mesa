@@ -1,0 +1,34 @@
+da podrace --- 11: scoping rules - pinned for all time [2.1] ---
+da podrace: params are local; a fella cannot see da globals
+Mesa keep 5 in gunga
+Mesa mek a fella zoom wiv yousa
+    Mesa mek dis Mesa mek lots yousa 2
+Mesa finish
+Mesa keep Mesa call zoom 21 in wesa
+Mesa say wesa
+Mesa say gunga
+da podrace: locals never leak out to da outside
+Mesa keep 99 in binks
+Mesa mek a fella dings wiv yousa
+    Mesa keep 123 in binks
+Mesa finish
+Mesa keep Mesa call dings 1 in tings
+Mesa say binks
+da podrace: functions can call other functions
+Mesa mek a fella padme wiv yousa
+    Mesa mek dis yousa
+Mesa finish
+Mesa mek a fella naboo wiv yousa
+    Mesa keep Mesa call padme yousa in wesa
+    Mesa mek dis wesa
+Mesa finish
+Mesa say Mesa call naboo 7
+da podrace: recursion works too
+Mesa mek a fella king wiv yousa
+    Mesa tink yousa less den 2
+        Mesa mek dis 1
+    Mesa finish
+    Mesa keep Mesa take away yousa 1 in dings
+    Mesa mek dis Mesa mek lots yousa Mesa call king dings
+Mesa finish
+Mesa say Mesa call king 5

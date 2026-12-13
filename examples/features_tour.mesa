@@ -82,4 +82,20 @@ Mesa keep Mesa join "Mesa tink dis program zoom zoom!" in tings
 Mesa write tings to "tour_output.txt"
 Mesa hear from "examples/tour_lib.mesa"
 
+da podrace --- 2.1 tings: string cutting + type queries ---
+
+Mesa keep "naboo" in gunga
+Mesa say Mesa join "sa-woom " gunga
+Mesa say Mesa cut out 1 to 4 from gunga
+Mesa say Mesa what kind of gunga
+Mesa say Mesa what kind of Mesa how many tings gunga
+Mesa keep Mesa mek a list of 3 1 2 3 in binks
+Mesa say Mesa cut out 1 to 3 from binks
+Mesa say Mesa what kind of binks
+
+Mesa sure dat Mesa cut out 3 to 99 from "sa-woom" de same as "woom"
+
+Mesa keep Mesa join "zoom" Mesa mek lots 2 0 in tings
+Mesa say Mesa what kind of tings
+
 da podrace END TOUR

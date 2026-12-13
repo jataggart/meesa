@@ -1,0 +1,17 @@
+da podrace --- 10: string tings - join, length, cut out, kind, compare [2.1] ---
+Mesa keep "hello" in wesa
+Mesa keep "yousa" in binks
+Mesa say Mesa join wesa ", " binks "!"
+Mesa say Mesa how many tings wesa
+Mesa keep Mesa cut out 2 to 5 from binks in dooting
+Mesa say dooting
+Mesa keep Mesa cut out 1 to Mesa take away 0 1 from wesa in otoh
+Mesa say otoh
+Mesa say Mesa what kind of wesa
+Mesa say Mesa what kind of Mesa how many tings wesa
+Mesa keep Mesa mek a list of 2 wesa binks in gunga
+Mesa say Mesa what kind of gunga
+Mesa tink wesa less den binks
+    Mesa say "strings compare den too - hello come before yousa"
+Mesa finish
+Mesa sure dat Mesa join wesa binks de same as "helloyousa"

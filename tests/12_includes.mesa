@@ -1,0 +1,7 @@
+da podrace --- 12: includes - textual, shared namespace [2.1] ---
+Mesa hear from "tests/lib_includes.mesa"
+Mesa say binks
+Mesa say Mesa call boss 21
+da podrace --- last write wins: da program speaks after da lib ---
+Mesa keep "program wins" in binks
+Mesa say binks

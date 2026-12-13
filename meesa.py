@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """
-MEESA 2.0 - da Gungan Programming Language
+MEESA 2.1 - da Gungan Programming Language
 ==========================================
 
 A meme programming language where every syntax token is a Jar Jar
 Binks quote or an in-voice pseudo-quote.  2.0 adds functions, lists,
-booleans, and a basket of developer QoL: REPL, test suite, source
-snippets in error messages, file utterances.  Da full spec lives in
-README.md.
+booleans, and a basket of developer QoL.  2.1 adds string slicing,
+type queries, a smarter REPL (expression echo + file preloading),
+--format, and real exit codes.  Da full spec lives in README.md.
 
 Usage:
     python meesa.py da_program.mesa     run a program
     python meesa.py                     da Gungan REPL
+    python meesa.py --repl [FILE]       REPL, preloaded wiv FILE first
     python meesa.py --check FILE        parse-check only (lint)
     python meesa.py --trace FILE        run wiv full error dump
+    python meesa.py --format FILE       pretty-print a program (stdout)
     python meesa.py --version
 
 Syntax is 100% Jar Jar: no symbols, only sacred utterances.
@@ -24,7 +26,7 @@ import random
 import traceback
 from collections import defaultdict
 
-__version__ = "2.0.0"
+__version__ = "2.1.0"
 
 # ---------------------------------------------------------------------------
 # DA SACRED UTTERANCES - da keyword corpus
@@ -67,6 +69,8 @@ KEYWORDS = {
     "mesa mek big":             "POW",      # ** (exponent)  [2.0]
     "mesa make right":          "ABS",      # abs()  [2.0]
     "mesa how many tings":      "LEN",      # len()  [2.0]
+    "mesa cut out":             "CUTOUT",   # substring/slice  [2.1]
+    "mesa what kind":           "WHATKIND", # type query       [2.1]
     "mesa pick numba":          "PICK",     # randint  [2.0]
     "mesa grab":                "GRAB",     # list[index] read  [2.0]
     "mesa mek a list of":       "LISTLIT",  # list literal  [2.0]
@@ -89,7 +93,8 @@ CMP_KINDS = {"EQ", "NEQ", "LT", "GT", "LE", "GE"}
 BINARY_KINDS = {"ADD", "SUB", "MUL", "DIV", "FLOORDIV", "MOD", "POW"}
 UNARY_KINDS = {"ABS", "LEN"}
 TERM_KINDS = (BINARY_KINDS | UNARY_KINDS |
-              {"JOIN", "PICK", "GRAB", "CALL", "LISTLIT", "NUMBA"})
+              {"JOIN", "PICK", "GRAB", "CALL", "LISTLIT", "NUMBA",
+               "CUTOUT", "WHATKIND"})
 
 # ---------------------------------------------------------------------------
 # DA GUNGAN NAMES - da only words yousa may use as names
@@ -667,6 +672,19 @@ class Parser:
                 self.adv()
                 a = self.parse_term()
                 return ("numba", a, line)
+            if k == "CUTOUT":
+                self.adv()
+                a = self.parse_term()
+                self.expect_word("to")
+                b = self.parse_term()
+                self.expect_word("from")
+                c = self.parse_term()
+                return ("cut", a, b, c, line)
+            if k == "WHATKIND":
+                self.adv()
+                self.expect_word("of")
+                a = self.parse_term()
+                return ("whatkind", a, line)
         return self.parse_atom()
 
     def parse_call_term(self):
@@ -693,6 +711,11 @@ class Parser:
                 if tline != call_line:
                     break
             if t[0] in ("NUM", "STR", "WORD"):
+                # reserved words never join as arguments: 'Mesa call fella
+                # 21 in wesa' - da 'in' belongs to da KEEP, not da call!
+                if t[0] == "WORD" and t[1].lower() in (
+                        "in", "to", "from", "by", "at", "wiv"):
+                    break
                 args.append(self.parse_atom())
             else:
                 break
@@ -737,6 +760,18 @@ def fmt(v):
 
 def is_num(v):
     return isinstance(v, (int, float))
+
+
+def as_int(v):
+    """Whole numbas only for index-ish positions (Mesa cut out bounds,
+    Mesa grab index, ...).  Floats dat are whole count too, den."""
+    if isinstance(v, bool):
+        return None
+    if isinstance(v, int):
+        return v
+    if isinstance(v, float) and v.is_integer():
+        return int(v)
+    return None
 
 
 def kind_of(v):
@@ -878,6 +913,19 @@ def eval_expr(node, env):
                     raise MesaError("Mesa no mek numba from '" + a
                                     + "'! Yousa bring real numba!", node[2])
         raise MesaError("Mesa no mek numba from " + kind_of(a) + "!", node[2])
+    if k == "cut":
+        a = as_int(eval_expr(node[1], env))
+        b = as_int(eval_expr(node[2], env))
+        c = eval_expr(node[3], env)
+        if a is None or b is None:
+            raise MesaError("Mesa cut out want whole numba bounds! Exsceezme!",
+                            node[4])
+        if not isinstance(c, (str, list)):
+            raise MesaError("Mesa cut out want a string-ting or a list-ting! "
+                            "Yousa bring " + kind_of(c) + "!", node[4])
+        return c[a:b]
+    if k == "whatkind":
+        return kind_of(eval_expr(node[1], env))
     if k == "pick":
         a = eval_expr(node[1], env)
         b = eval_expr(node[2], env)
@@ -935,7 +983,9 @@ def exec_one(s, env):
         raise MesaContinue()
     elif k == "assert":
         if not truthy(eval_expr(s[1], env)):
-            raise MesaError("Mesa no sure dat! Yousa mek it false!", s[-1])
+            err = MesaError("Mesa no sure dat! Yousa mek it false!", s[-1])
+            err.is_assert = True
+            raise err
     elif k == "include":
         path = s[1]
         try:
@@ -1069,7 +1119,7 @@ def compile_program(source):
 
 def show_error(e, source=None):
     loc = "line " + str(e.line) + ": " if e.line else ""
-    print("MesaError: " + loc + e.msg)
+    print("MesaError: " + loc + e.msg + "   [MEESA " + __version__ + "]")
     if source is not None and e.line:
         lines = source.splitlines()
         if 1 <= e.line <= len(lines):
@@ -1085,12 +1135,41 @@ def run(source):
     return prog
 
 
-def repl():
+_REPL_FAIL = object()
+
+
+def try_eval_expr_text(text, env):
+    """REPL QoL [2.1]: if da buffer is a bare expression, eval it so
+    yousa can tink wiv numbas.  Returns _REPL_FAIL if it was not a
+    pure expression (or eval went bad) so da caller falls back to
+    da normal error path."""
+    try:
+        lines = []
+        for raw in text.splitlines():
+            if raw.lstrip().lower().startswith("da podrace"):
+                lines.append("")
+            else:
+                lines.append(raw)
+        raw = tokenize("\n".join(lines))
+        merge = merge_phrases(raw)
+        validate_words(merge)
+        p = Parser(merge)
+        node = p.parse_expr()
+        if p.peek() is not None:
+            return _REPL_FAIL    # leftover tings - not a bare expression
+        return eval_expr(node, env)
+    except (MesaError, RecursionError):
+        return _REPL_FAIL
+
+
+def repl(env=None):
     print("Mesa jarjar jarjar meesa!  Da Gungan REPL.")
     print("Mesa tink one line at a time - blocks keep going until 'Mesa finish'.")
+    print("Type a bare expression too - mesa show yousa da value!")
     print("Mesa finish da session wiv Ctrl-D (or Ctrl-Z plus Enter on Windows).")
-    GLOBAL_ENV[0] = {}
-    env = GLOBAL_ENV[0]
+    if env is None:
+        GLOBAL_ENV[0] = {}
+        env = GLOBAL_ENV[0]
     buffer = ""
     while True:
         try:
@@ -1105,6 +1184,11 @@ def repl():
         except MesaError as e:
             if "never end" in e.msg:
                 continue    # incomplete block - wait for more lines
+            result = try_eval_expr_text(buffer, env)
+            if result is not _REPL_FAIL:
+                print(fmt(result))
+                buffer = ""
+                continue
             show_error(e, buffer)
             buffer = ""
             continue
@@ -1135,14 +1219,45 @@ Usage:
   python meesa.py                   da Gungan REPL (interactive)
   python meesa.py --check FILE      parse-check only, no run
   python meesa.py --trace FILE      run wiv full error dump on error
+  python meesa.py --repl [FILE]     REPL, preloaded wiv FILE first [2.1]
+  python meesa.py --format FILE     pretty-print a program [2.1]
   python meesa.py --version         show da version
-  python meesa.py --help            dis here"""
+  python meesa.py --help            dis here
+
+Exit codes [2.1]:
+  0  all good, zoom zoom
+  1  runtime error (bad numba, grab past da end, ...)
+  2  usage error (bad flag, file not found, ...)
+  3  parse error (syntax, unknown utterance, ...)
+  4  'Mesa sure dat' assertion failed"""
+
+
+def format_source(source):
+    """--format [2.1]: conservative pretty-print.  Da rules: strip
+    trailing whitespace, collapse runso' blank lines down to one,
+    and make sure da file ends wiv a newline.  Indentation is sacred
+    (it means blocks!), so mesa never touches it."""
+    out = []
+    blanks = 0
+    for raw in source.splitlines():
+        line = raw.rstrip()
+        if line.strip() == "":
+            blanks += 1
+            if blanks > 1:
+                continue
+            out.append("")
+        else:
+            blanks = 0
+            out.append(line)
+    return "\n".join(out) + "\n"
 
 
 def main():
     argv = sys.argv[1:]
     trace = False
     check = False
+    fmt_mode = False
+    repl_mode = False
     positional = []
     for a in argv:
         al = a.lower()
@@ -1158,10 +1273,56 @@ def main():
         if al == "--trace":
             trace = True
             continue
+        if al == "--format":
+            fmt_mode = True
+            continue
+        if al == "--repl":
+            repl_mode = True
+            continue
         if al.startswith("-"):
             print("Mesa no understand dat flag '" + a + "'! Exsceezme!")
             return 2
         positional.append(a)
+    if fmt_mode:
+        if len(positional) != 1:
+            print("Mesa want ONE program file to format! Exsceezme!")
+            return 2
+        try:
+            with open(positional[0], encoding="utf-8") as f:
+                source = f.read()
+        except OSError:
+            print("Mesa no find dat file! Exsceezme!")
+            return 2
+        sys.stdout.write(format_source(source))
+        return 0
+
+    if repl_mode:
+        env = GLOBAL_ENV[0] = {}
+        if positional:
+            if len(positional) > 1:
+                print("Mesa want ONE program file, but mesa get "
+                      + str(len(positional)) + "! Exsceezme!")
+                return 2
+            path = positional[0]
+            try:
+                with open(path, encoding="utf-8") as f:
+                    source = f.read()
+            except OSError:
+                print("Mesa no find dat file! Exsceezme!")
+                return 2
+            try:
+                prog = compile_program(source)
+                register_funcs(prog)
+            except MesaError as e:
+                show_error(e, source)
+                return 3
+            try:
+                exec_stmts(prog, env)
+            except MesaError as e:
+                show_error(e, source)
+                return 4 if getattr(e, "is_assert", False) else 1
+        return repl(env)
+
     if not positional:
         return repl()
     if len(positional) > 1:
@@ -1182,11 +1343,18 @@ def main():
             return 0
         except MesaError as e:
             show_error(e, source)
-            return 1
+            return 3
     prog = None
     try:
         prog = compile_program(source)
         register_funcs(prog)
+    except MesaError as e:
+        show_error(e, source)
+        if trace:
+            traceback.print_exc(file=sys.stderr)
+            print("AST: " + repr(prog), file=sys.stderr)
+        return 3
+    try:
         GLOBAL_ENV[0] = {}
         exec_stmts(prog, GLOBAL_ENV[0])
         return 0
@@ -1195,7 +1363,7 @@ def main():
         if trace:
             traceback.print_exc(file=sys.stderr)
             print("AST: " + repr(prog), file=sys.stderr)
-        return 1
+        return 4 if getattr(e, "is_assert", False) else 1
     except RecursionError:
         print("Mesa mek lots of nesting! Mesa head hurt!")
         if trace:

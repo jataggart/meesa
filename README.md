@@ -10,7 +10,9 @@ Jar Jar Binks dialogue. Variables, conditionals, loops, arithmetic, functions,
 lists, booleans, input and output - all spoken in Gungan.
 
 **MEESA 2.0** adds da big tings: functions with recursion, lists, boolean
-operators, a REPL, a test suite, and file utterances.
+operators, a REPL, a test suite, and file utterances.  **MEESA 2.1** adds
+string slicing, type queries, a REPL dat echoes bare expressions,
+`--format`, and real exit codes.
 
 ```
 Da podrace, where da podrace... comments look like dis
@@ -112,6 +114,8 @@ operator-precedence rules entirely - nest verb-phrases to nest operations.
 | `Mesa mek big A B` | A ** B (2.0) | [P] |
 | `Mesa make right X` | abs(X) (2.0) | [P] |
 | `Mesa how many tings X` | len(X) - strings & lists (2.0) | [P] |
+| `Mesa cut out A to B from C` | slice a string or list (2.1) | [P] |
+| `Mesa what kind of X` | "numba" / "string-ting" / "list-ting" (2.1) | [P] |
 | `Mesa join A B C ...` | join tings as one string (variadic!) | [P] |
 | `Mesa mek numba X` | string -> numba (2.0) | [P] |
 | `Mesa pick numba A to B` | random int A..B (2.0) | [Q]+[P] |
@@ -266,7 +270,10 @@ Mesa hear from "other_program.mesa"
 
 `Mesa hear from` runs another .mesa file right there (its `Mesa mek a fella`
 definitions join da program too). Paths are relative to where you run meesa
-from.
+from.  Includes are **textual**: da file runs in da same shared namespace,
+so its variables and fella-definitions join yours directly.  If both da lib
+and your program set da same name, **last write wins** - whoever runs later
+speaks loudest.  `tests/12_includes.mesa` pins dis down.
 
 ### Functions (2.0)
 
@@ -285,6 +292,16 @@ Mesa say Mesa call jarjar dings
 Function names are single Gungan names. Arguments are atoms on da same line -
 for computed arguments, keep dem in a variable first. Recursion works:
 `tests/08_fib.mesa` is da classic.
+
+### Scoping rules (2.1 - pinned by tests)
+
+- Function parameters are **local** to da fella: a fella **cannot see**
+  da globals.  Want data in?  Pass it as an argument.  Want data out?
+  `Mesa mek dis` it.
+- Variables created inside a fella never leak out.
+- Fella-s live in one shared namespace: dem can call each other, and
+  themselves (recursion works).
+- `tests/11_scoping.mesa` pins every rule above.
 
 ### Lists (2.0)
 
@@ -311,6 +328,21 @@ Mesa zoom zoom fella from 0 to 20 by 2
         Mesa stop           <- leave da loop
     Mesa finish
 ```
+
+### Strings & types (2.1)
+
+```
+Mesa keep "naboo" in gunga
+Mesa say Mesa join "sa-woom " gunga          -> sa-woom naboo
+Mesa say Mesa how many tings gunga           -> 5
+Mesa say Mesa cut out 1 to 4 from gunga      -> abo
+Mesa say Mesa what kind of gunga             -> string-ting
+Mesa say Mesa what kind of 5                 -> numba
+```
+
+`Mesa cut out` slices like Python: `A` inclusive, `B` exclusive, negative
+indices count from da end, out-of-bounds clamps da gentle Gungan way.
+It works on lists too: `Mesa cut out 1 to 3 from tings`.
 
 ### Else-if chains (2.0)
 
@@ -341,13 +373,40 @@ just faster to say.
 
 ---
 
-## Error Messages
+## Da REPL (2.1)
 
-Mesa speak Gungan even when ting go wrong - wiv da line number and da
-offending source line, cause dat help:
+Run wiv no file and mesa open da interactive REPL:
 
 ```
-MesaError: line 7: Mesa tink dat no numba! string-ting no good for dat!
+$ python meesa.py
+Mesa tink: Mesa keep 42 in wesa
+Mesa tink: Mesa add 1 1
+2
+Mesa tink: Mesa join "zoom " wesa
+zoom 42
+```
+
+Bare expressions echo back (no `Mesa say` needed), blocks span multiple
+lines, and a typo never kills da session - mesa show da error an' keep
+tinkin'.  Preload a file wiv `--repl FILE` to tink inside its namespace.
+
+| Flag | What it does |
+|---|---|
+| `--repl [FILE]` | REPL, optionally preloaded wiv FILE first |
+| `--check FILE` | parse-check only, no run |
+| `--trace FILE` | full traceback + AST dump on error |
+| `--format FILE` | pretty-print to stdout (trailing whitespace gone, blank-line runs collapsed, indentation sacred - never touched) |
+| `--version` | da version |
+
+---
+
+## Error Messages
+
+Mesa speak Gungan even when ting go wrong - wiv da line number, da
+offending source line, and da interpreter version, cause dat help:
+
+```
+MesaError: line 7: Mesa tink dat no numba! string-ting no good for dat!   [MEESA 2.1.0]
   da line: Mesa say Mesa add "sa-woom" 1
 ```
 
@@ -364,6 +423,16 @@ MesaError: line 7: Mesa tink dat no numba! string-ting no good for dat!
 Want even more? Run wiv `--trace` for da full Python traceback and da parsed
 AST dump.
 
+### Exit codes (2.1)
+
+| Code | Means |
+|---|---|
+| 0 | all good - zoom zoom |
+| 1 | runtime error (bad numba, grab past da end, ...) |
+| 2 | usage error (bad flag, file not found, ...) |
+| 3 | parse error (syntax, unknown utterance, ...) |
+| 4 | `Mesa sure dat` failed |
+
 ---
 
 ## Sample Programs
@@ -378,7 +447,7 @@ AST dump.
 | `examples/talk.mesa` | converse wiv da Gungans (uses input) |
 | `examples/turing_machine.mesa` | a real Turing machine, runnin' in MEESA |
 | `examples/counter_machine.mesa` | Minsky counter machine + unbounded search |
-| `examples/features_tour.mesa` | da whole 2.0 feature tour |
+| `examples/features_tour.mesa` | da whole feature tour (2.0 + 2.1) |
 
 Run any of dem wiv:
 
@@ -395,7 +464,7 @@ all plus a smoke check of every example:
 python run_tests.py
 PASS  01_hello.mesa
 ...
-17/17 passed - zoom zoom!
+23/23 passed - zoom zoom!
 ```
 
 ---
@@ -477,12 +546,14 @@ Proof (constructive, three steps):
 
 2.0 shipped: functions (`Mesa mek a fella` / `Mesa call` / `Mesa mek dis`),
 break / continue (`Mesa stop` / `Mesa go on`), lists, booleans, floor div,
-REPL, test suite, file utterances. Still on da wish list:
+REPL, test suite, file utterances.  2.1 shipped: `Mesa cut out` slicing,
+`Mesa what kind`, REPL expression echo + `--repl FILE` preloading,
+`--format`, real exit codes.  Still on da wish list:
 
-- More Gungan names
+- Namespaced includes (`Mesa hear from "lib.mesa"` wiv a prefix)
+- Single-character string indexing (`Mesa grab I from string-ting`)
 - A `Mesa gungan` translator dat phoneticizes output
-- String indexing (`Mesa grab I from string-ting`)
-- `Mesa no` for dat string-ting equality sugar
+- More Gungan names
 
 ## Honesty Corner
 
