@@ -6,7 +6,8 @@
  *   keep mek dis happen (while), mek a fella (functions), mek dis (return),
  *   stop, go on, sure dat, put, push, forget,
  *   stash-tings, list-tings, numba-tings, string-tings, arithmetic, joins,
- *   grabs, cut outs, splits, knows, calls, pick numba, what kind.
+ *   grabs, cut outs, splits, knows, finds, takes, line up, calls,
+ *   pick numba, what kind.
  * No includes, no file writes, no remember - da browser sandbox says no.
  */
 "use strict";
@@ -420,6 +421,30 @@ Parser.prototype.parseTerm = function () {
       var gi = this.parseTerm(); this.expectWord("from");
       return ["grab", gi, this.parseTerm(), line];
     }
+    if (k === "POP") {
+      this.adv();
+      var popList = this.parseTerm();
+      return ["pop", null, popList, line];
+    }
+    if (k === "POPAT") {
+      this.adv();
+      var popIx = this.parseTerm();
+      this.expectWord("from");
+      var popList2 = this.parseTerm();
+      return ["popat", popIx, popList2, line];
+    }
+    if (k === "FIND") {
+      this.adv();
+      var findVal = this.parseTerm();
+      this.expectWord("in");
+      var findList = this.parseTerm();
+      return ["find", findVal, findList, line];
+    }
+    if (k === "SORT") {
+      this.adv();
+      var sortList = this.parseTerm();
+      return ["sort", sortList, line];
+    }
     if (k === "EXISTS") {
       this.adv();
       var item = this.parseTerm();
@@ -527,6 +552,55 @@ function asInt(v) {
   return null;
 }
 
+function pyMod(a, b) {
+  // Python's % floored toward da divisor - so -7 % 3 is 2, no -1
+  var m = a % b;
+  if (m !== 0 && ((m < 0) !== (b < 0))) m += b;
+  return m;
+}
+
+function deepEqual(a, b) {
+  // da Python core compares wiv '==' - dat means deep value equality,
+  // so nested list-tings match by content jus' like da Gungans mean it
+  if (Array.isArray(a) && Array.isArray(b)) {
+    if (a.length !== b.length) return false;
+    for (var di = 0; di < a.length; di++) if (!deepEqual(a[di], b[di])) return false;
+    return true;
+  }
+  if (a instanceof Map && b instanceof Map) {
+    if (a.size !== b.size) return false;
+    var ok = true;
+    a.forEach(function (av, ak) {
+      if (!b.has(ak) || !deepEqual(av, b.get(ak))) ok = false;
+    });
+    return ok;
+  }
+  return a === b;
+}
+function cmpKind(v) {
+  if (typeof v === "number") return "num";
+  if (typeof v === "string") return "str";
+  if (Array.isArray(v)) return "list";
+  return "mix";   // stash-tings and other odd tings no line up - jus' like Python
+}
+function cmpVal(x, y, line) {
+  // emulates Python's sorted(): numba wiv numba, string wiv string,
+  // list wiv list (lexicographic, shorta prefix goes first) - and
+  // anything else is a TypeError over in Python-land
+  var xt = cmpKind(x), yt = cmpKind(y);
+  if (xt === "mix" || yt === "mix" || xt !== yt) {
+    merr("Mesa no can line up mixed tings! Numbas and string-tings no go together!", line);
+  }
+  if (xt === "num") return x - y;
+  if (xt === "str") return x < y ? -1 : (x > y ? 1 : 0);
+  var n = Math.min(x.length, y.length);
+  for (var ci = 0; ci < n; ci++) {
+    var c = cmpVal(x[ci], y[ci], line);
+    if (c !== 0) return c;
+  }
+  return x.length - y.length;
+}
+
 function tick(line) {
   STEPS[0]++;
   if (STEPS[0] > MAX_STEPS) {
@@ -557,9 +631,9 @@ function applyBin(op, a, b, line) {
   }
   if (op === "DIV") return a / b;
   if (op === "FLOORDIV") return Math.floor(a / b);
-  if (op === "MOD") return a % b;
+  if (op === "MOD") return pyMod(a, b);   // Python floor-modulo, jus' like da core
   var p = Math.pow(a, b);
-  if (!isFinite(p)) merr("Mesa mek big go too big! Da numba explode! Mesa no like!", line);
+  if (!isFinite(p)) merr("Mesa mek big go too big or too weird! Da numba explode! Mesa no like!", line);
   return p;
 }
 
@@ -609,6 +683,30 @@ function evalExpr(node, env) {
     if (gi < 0 || gi >= lst.length) merr("Mesa grab no find dat tings! Da list too short!", node[3]);
     return lst[gi];
   }
+  if (k === "pop" || k === "popat") {
+    var tkl = evalExpr(node[2], env);
+    if (!Array.isArray(tkl)) merr("Mesa take want a list-ting! Yousa bring " + kindOf(tkl) + "!", node[3]);
+    if (tkl.length === 0) merr("Mesa take from empty list-ting! Mesa tink dat no good!", node[3]);
+    if (node[1] === null) return tkl.pop();
+    var tkix = asInt(evalExpr(node[1], env));
+    if (tkix === null) merr("Mesa take at want a whole numba index! Exsceezme!", node[3]);
+    if (tkix < 0) tkix += tkl.length;   // Python-style negative take-at
+    if (tkix < 0 || tkix >= tkl.length) merr("Mesa take no find dat tings! Da list too short!", node[3]);
+    return tkl.splice(tkix, 1)[0];
+  }
+  if (k === "find") {
+    var fxv = evalExpr(node[1], env);
+    var fxl = evalExpr(node[2], env);
+    if (!Array.isArray(fxl)) merr("Mesa find want a list-ting! Yousa bring " + kindOf(fxl) + "!", node[3]);
+    for (var fxi = 0; fxi < fxl.length; fxi++) if (deepEqual(fxl[fxi], fxv)) return fxi;
+    return -1;
+  }
+  if (k === "sort") {
+    var srt = evalExpr(node[1], env);
+    if (!Array.isArray(srt)) merr("Mesa line up want a list-ting! Yousa bring " + kindOf(srt) + "!", node[2]);
+    var srtLine = node[2];
+    return srt.slice().sort(function (x, y) { return cmpVal(x, y, srtLine); });
+  }
   if (k === "put") return null;
   if (k === "cut") {
     var ca = asInt(evalExpr(node[1], env)), cb = asInt(evalExpr(node[2], env)), c = evalExpr(node[3], env);
@@ -631,10 +729,16 @@ function evalExpr(node, env) {
   if (k === "knowin") {
     var cont = evalExpr(node[2], env), item = evalExpr(node[1], env);
     if (cont instanceof Map) {
+      // Python's 'in' on a dict wants a hashable key - list-tings and
+      // stash-tings are no hashable over dere, boss
+      if (item !== null && typeof item === "object") {
+        merr("Mesa know in want a hashable key for da stash! Yousa bring " + kindOf(item) + "!", node[3]);
+      }
       return cont.has(item) ? 1 : 0;
     }
     if (Array.isArray(cont)) {
-      for (var vi = 0; vi < cont.length; vi++) if (cont[vi] === item) return 1;
+      // Python: any(v == item) - deep value equality for nested tings
+      for (var vi = 0; vi < cont.length; vi++) if (deepEqual(cont[vi], item)) return 1;
       return 0;
     }
     merr("Mesa know in want a list-ting or a stash-ting! Yousa bring " + kindOf(cont) + "!", node[3]);

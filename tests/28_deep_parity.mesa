@@ -1,0 +1,13 @@
+da podrace: 28 - deep equality for find + knowin [2.4]
+Mesa keep Mesa mek a list of 4 Mesa mek a list of 2 1 2 Mesa mek a list of 2 10 1 Mesa mek a list of 1 2 Mesa mek a list of 1 10 in dings
+Mesa keep Mesa mek a list of 3 1 2 3 in wesa
+Mesa say Mesa find Mesa mek a list of 2 1 2 in dings
+Mesa say Mesa find Mesa mek a list of 2 2 9 in dings
+Mesa say Mesa know Mesa mek a list of 2 1 2 in dings
+Mesa say Mesa know Mesa mek a list of 2 2 9 in dings
+Mesa say Mesa know 2 in wesa
+Mesa say Mesa know 9 in wesa
+Mesa say Mesa line up dings
+Mesa keep Mesa mek a stash wiv "a" 1 "b" 2 in otoh
+Mesa say Mesa know "a" in otoh
+Mesa say Mesa know "c" in otoh

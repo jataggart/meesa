@@ -60,6 +60,7 @@ python meesa.py --check FILE                parse-check only (lint)
 python meesa.py --trace FILE                run wiv full error dump
 python meesa.py --lint FILE                 warn about smelly tings [2.2]
 python meesa.py --phonetic FILE             Gungan phoneticizer [2.2]
+python meesa.py --gungan FILE               runtime Gungan phoneticizer [2.4]
 python meesa.py --version                   show da version
 python run_tests.py                         run da test suite
 ```
