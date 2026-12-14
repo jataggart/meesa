@@ -1,0 +1,35 @@
+da podrace --- 23: stash-tings (key-value dictionaries) [2.4] ---
+Mesa keep Mesa mek a stash in wesa
+Mesa say wesa
+Mesa say Mesa how many tings wesa
+Mesa keep Mesa mek a stash wiv "king" "boss" "queen" "padme" in otoh
+Mesa say otoh
+Mesa put "sala" in otoh at "king"
+Mesa say otoh
+Mesa say Mesa grab "queen" from otoh
+Mesa say Mesa know "king" in otoh
+Mesa say Mesa know "hobbie" in otoh
+Mesa forget "king" from otoh
+Mesa say otoh
+Mesa say Mesa how many tings otoh
+da podrace --- foreach over a stash walks da keys ---
+Mesa zoom zoom kitwista in otoh
+    Mesa say kitwista
+Mesa finish
+da podrace --- nesting: stash in stash in list ---
+Mesa keep Mesa mek a stash wiv "a" Mesa mek a list of 2 1 2 "b" Mesa mek a stash wiv "deep" "yes" in jar
+Mesa say Mesa grab "a" from jar
+Mesa say Mesa grab "deep" from Mesa grab "b" from jar
+Mesa say Mesa what kind of jar
+da podrace --- membership works on lists too ---
+Mesa keep Mesa mek a list of 0 in dings
+Mesa push "sa" in dings
+Mesa push "woom" in dings
+Mesa say Mesa know "sa" in dings
+Mesa say Mesa know "poo" in dings
+da podrace --- truthiness ---
+Mesa tink wesa
+    Mesa say "empty stash no good"
+Mesa or else
+    Mesa say "empty stash falsy, sa-woom"
+Mesa finish

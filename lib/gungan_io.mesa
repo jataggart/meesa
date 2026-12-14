@@ -1,0 +1,25 @@
+da podrace --- gungan_io.mesa: da say-and-read lib [2.4] ---
+da podrace Include me wiv:  Mesa hear from "lib/gungan_io.mesa" as PREFIX
+
+Mesa mek a fella sala_show wiv dings
+    Mesa zoom zoom masa from 1 to Mesa how many tings dings
+        Mesa say Mesa join masa ". " Mesa grab Mesa take away masa 1 from dings
+    Mesa finish
+Mesa finish
+
+Mesa mek a fella sala_lines wiv dings
+    Mesa hear jar from dings
+    Mesa keep Mesa mek a list of 0 in wesa
+    Mesa zoom zoom otoh in Mesa break apart jar by "\n"
+        Mesa tink Mesa how many tings otoh more den 0
+            Mesa push otoh in wesa
+        Mesa finish
+    Mesa finish
+    Mesa mek dis wesa
+Mesa finish
+
+Mesa mek a fella sala_echo wiv dings wesa
+    Mesa zoom zoom masa from 1 to wesa
+        Mesa say dings
+    Mesa finish
+Mesa finish

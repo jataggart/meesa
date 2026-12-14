@@ -21,9 +21,22 @@ def norm(text):
     return text.replace("\r\n", "\n").strip()
 
 
+# only tings da runner knows as interpreter flags ride BEFORE da program
+# file - everything else (even --lookalikes) is da program's own argv
+RUNNER_FLAGS = ("--check", "--trace", "--format", "--lint",
+                "--phonetic", "--gungan", "--repl")
+
+
 def run_one(path, args=()):
+    # only LEADING runner flags ride before da program file - once a
+    # non-flag shows up, everything else belongs to da program as argv
+    # (jus' like meesa.py promises), even --lookalikes like --gungan
+    flags = []
+    rest = list(args)
+    while rest and rest[0] in RUNNER_FLAGS:
+        flags.append(rest.pop(0))
     return subprocess.run(
-        [sys.executable, "meesa.py", path, *args],
+        [sys.executable, "meesa.py", *flags, path, *rest],
         capture_output=True, text=True, timeout=TIMEOUT)
 
 
